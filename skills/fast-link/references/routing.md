@@ -46,8 +46,8 @@ Read current routing data on every call.
   from the application's history requirement.
 
 Policies cannot cancel, defer, or replace the destination. Use synchronous
-managed-link `onNavigate` cancellation for validation, keep release mode for
-click-time checks, or opt out.
+managed-link `onNavigate` cancellation for validation, select `mode="release"`
+for click-time checks, or opt out.
 
 Read the [core decision contract](https://github.com/vercel-labs/fast-link/tree/main/packages/core#share-navigation-decisions-in-an-adapter)
 for accepted fields, defaults, and custom-adapter usage.

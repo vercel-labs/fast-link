@@ -5,8 +5,8 @@ navigation to App Router. By default they navigate on mouse press, as earlier
 versions did. In release mode they start preparing right after press and
 navigate on the accepted click. Preparation needs a supported Next runtime
 (see [Requirements](#requirements)); on other versions release mode routes at
-the accepted click. In release mode, `FastLink` runs your `onClick` and
-`onNavigate` handlers before navigating. Regions and custom hooks
+the accepted click. `FastLink` runs your `onNavigate` before navigating; in
+release mode, `onClick` runs first too. Regions and custom hooks
 [accept during click capture](#leave-one-region-link-on-its-normal-path).
 
 For press timing and opt-outs, see
@@ -52,7 +52,8 @@ and INP to the previous page.
 
 Chrome doesn't report immediate-mode navigations as soft navigations, because
 immediate mode navigates on press, before the click where Chrome starts
-tracking one.
+tracking one. When monitoring relies on soft-navigation reporting, select
+`mode="release"`; see the versions above.
 
 ## Install the package
 
@@ -88,9 +89,10 @@ Every interface accepts `mode`:
 ```
 
 Both accelerated modes leave touch, pen, keyboard, and modified input native.
-Sites requiring WCAG Level A or AA conformance should not use immediate mode.
-Release mode keeps release-time cancellation, but opting in doesn't by itself
-establish conformance.
+Sites requiring WCAG Level A or AA conformance should not use immediate mode,
+the default; select `mode="release"` or `mode="native"`. Release mode keeps
+release-time cancellation, but opting in doesn't by itself establish
+conformance.
 
 In immediate mode, `onNavigate` runs on press, before policy and navigation,
 and can cancel it with `preventDefault()`. Click handlers cannot: the
@@ -137,8 +139,8 @@ export function AccountLink() {
 ```
 
 - Supports [Next Link options](#fastlink), including object `href`.
-- In release mode, runs caller `onClick` and `onNavigate` guards before
-  navigation.
+- Runs caller `onNavigate` before navigating; in release mode, `onClick` runs
+  first too.
 - Preserves Next Link prefetching and native activation.
 - Keeps its own mode, options, and policy inside every `FastLinkRegion`,
   including in native mode. A `FastLink` without `mode` uses immediate even

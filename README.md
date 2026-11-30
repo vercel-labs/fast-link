@@ -4,11 +4,11 @@ Fast Link can start work for eligible same-origin link navigation when you
 press the mouse, instead of waiting for release. Choose a mode per link or
 region:
 
-| Mode                  | Behavior                                                                     |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `release`             | Prepare after press; navigate on the accepted click. Releasing away cancels. |
-| `immediate` (default) | Navigate on press. Moving away before release cannot cancel it.              |
-| `native`              | Leave navigation to the ordinary link, including client routing.             |
+| Mode                       | Behavior                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `release`                  | Prepare after press; navigate on the accepted click. Releasing away cancels. |
+| `immediate` (Next default) | Navigate on press. Moving away before release cannot cancel it.              |
+| `native`                   | Leave navigation to the ordinary link, including client routing.             |
 
 With `@fast-link/next`, release mode prepares after press only on a Next.js
 runtime that supports navigation preparation; see the
@@ -80,8 +80,8 @@ export function AccountLink() {
 ```
 
 - Preserves Next Link options and synchronous `onNavigate` cancellation.
-- Starts preparing primary mouse navigation right after press and navigates on
-  the accepted click. Use `mode="immediate"` to navigate on press.
+- Navigates primary mouse input on press. Use `mode="release"` to prepare after
+  press and navigate on the accepted click.
 - Keeps normal Link and browser behavior for other input methods.
 
 Use `FastLinkRegion` when existing links share one navigation policy:
@@ -184,8 +184,9 @@ conditions, and environment in the report before using it to support a claim.
 In immediate mode, Fast Link starts mouse navigation on press. Moving away
 before release won't cancel it, and Fast Link provides no built-in abort or
 undo. Sites requiring WCAG Level A or AA conformance should not use immediate
-mode. Release mode keeps release-time cancellation, but opting into it doesn't
-by itself establish conformance.
+mode, the default; select `mode="release"` or `mode="native"`. Release mode
+keeps release-time cancellation, but opting into it doesn't by itself establish
+conformance.
 
 Immediate mode is an accessibility limitation under
 [WCAG 2.5.2: Pointer Cancellation (Level A)](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html).
@@ -196,7 +197,8 @@ Chrome may not detect Fast Link's client-side navigations as
 Monitoring tools that rely on this detection can attribute subsequent CLS and INP
 to the previous page. See
 [soft-navigation reporting in Chrome](./packages/next/README.md#soft-navigation-reporting-in-chrome)
-for the cases tested with `@fast-link/next`.
+for the cases tested with `@fast-link/next`. When monitoring relies on this
+reporting, select `mode="release"`.
 
 ## Contributing
 

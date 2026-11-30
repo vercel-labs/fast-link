@@ -11,8 +11,8 @@ Each link or region selects a `mode`:
 
 - `release`: prepare right after press, navigate on the accepted click.
   Releasing away cancels.
-- `immediate`, the default: navigate on press. Use it only where pressing the
-  link is enough to commit; select `release` or `native` elsewhere.
+- `immediate`, the Next default: navigate on press. Use it only where pressing
+  the link is enough to commit; select `release` or `native` elsewhere.
 - `native`: ordinary link behavior, including client routing.
 
 With `@fast-link/next`, read [Next.js integration](references/next.md) before
