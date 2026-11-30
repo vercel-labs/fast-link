@@ -260,7 +260,7 @@ function PrefetchEnablingLink({
 }: {
   id: string;
   kind: 'router' | 'document';
-  mode?: LinkMode;
+  mode: LinkMode;
 }): JSX.Element {
   const [prefetch, setPrefetch] = useState(false);
   return (
