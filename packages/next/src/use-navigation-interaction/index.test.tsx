@@ -4,25 +4,46 @@
  */
 
 import { fireEvent, render } from '@testing-library/react';
+import type { JSX } from 'react';
 
 import { FastLink } from '../fast-link';
 import { FastLinkRegion } from '../fast-link-region';
 import { HookLink, pointerDown, router } from '../testing';
 
-it.each(['link', 'region', 'hook'] as const)(
-  'navigates on press through %s when mode is omitted',
-  (binding) => {
-    const { getByRole } = render(
-      binding === 'link' ? (
+const bindings: [name: string, render: () => JSX.Element][] = [
+  ['link', () => <FastLink href="/guide">Guide</FastLink>],
+  ['hook', () => <HookLink href="/guide" />],
+  [
+    'region',
+    () => (
+      <FastLinkRegion basePath="/docs">
+        <a href="/docs/guide">Guide</a>
+      </FastLinkRegion>
+    ),
+  ],
+  // A managed link applies the default instead of its region's mode.
+  [
+    'link inside a release region',
+    () => (
+      <FastLinkRegion mode="release">
         <FastLink href="/guide">Guide</FastLink>
-      ) : binding === 'hook' ? (
-        <HookLink href="/guide" />
-      ) : (
-        <FastLinkRegion basePath="/docs">
-          <a href="/docs/guide">Guide</a>
-        </FastLinkRegion>
-      ),
-    );
+      </FastLinkRegion>
+    ),
+  ],
+  [
+    'link inside a native region',
+    () => (
+      <FastLinkRegion mode="native">
+        <FastLink href="/guide">Guide</FastLink>
+      </FastLinkRegion>
+    ),
+  ],
+];
+
+it.each(bindings)(
+  'navigates on press through %s when mode is omitted',
+  (_name, renderBinding) => {
+    const { getByRole } = render(renderBinding());
     const anchor = getByRole('link');
 
     pointerDown(anchor);
