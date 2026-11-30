@@ -4,11 +4,11 @@ Fast Link can start work for eligible same-origin link navigation when you
 press the mouse, instead of waiting for release. Choose a mode per link or
 region:
 
-| Mode                | Behavior                                                                     |
-| ------------------- | ---------------------------------------------------------------------------- |
-| `release` (default) | Prepare after press; navigate on the accepted click. Releasing away cancels. |
-| `immediate`         | Navigate on press. Moving away before release cannot cancel it.              |
-| `native`            | Leave navigation to the ordinary link, including client routing.             |
+| Mode                  | Behavior                                                                     |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `release`             | Prepare after press; navigate on the accepted click. Releasing away cancels. |
+| `immediate` (default) | Navigate on press. Moving away before release cannot cancel it.              |
+| `native`              | Leave navigation to the ordinary link, including client routing.             |
 
 With `@fast-link/next`, release mode prepares after press only on a Next.js
 runtime that supports navigation preparation; see the
@@ -22,8 +22,8 @@ pages.
 
 Use Fast Link for ordinary links between pages in your app. Examples include
 documentation, product pages, dashboard views, and links to form or checkout
-pages. Use immediate mode only when pressing the link is enough to commit to
-navigation.
+pages. Immediate mode, the default, fits only links where pressing is enough to
+commit to navigation. Elsewhere, opt into `mode="release"` or opt out.
 
 Keep ordinary click behavior for:
 
@@ -109,7 +109,7 @@ export function Navigation() {
 
 Before adopting either interface:
 
-- Click-time guard on `FastLink`: keep release mode, or use `mode="native"`.
+- Click-time guard on `FastLink`: use `mode="release"` or `mode="native"`.
 - Click-time guard on an ordinary region link: add `data-no-fast-link`. Release
   regions accept during click capture, before child click handlers.
 - For API routes or another application's pages, choose an explicit routing

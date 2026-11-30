@@ -14,12 +14,11 @@ Next.js modules.
 Apply the skill's early-navigation safety gate to each option below. An adapter
 does not make a release-time guard safe to move to pointerdown.
 
-Every entry point accepts `mode`: `release` (default), `immediate`, or
-`native`. Keep the default unless the interaction is safe to commit on press;
-`immediate` trades release-time cancellation for earlier navigation. `mode`
-replaces `enabled`: migrate `enabled={false}` to `mode="native"`. Earlier
-versions navigated on press, so a consumer upgrading from `enabled` that wants
-the same timing selects `mode="immediate"`.
+Every entry point accepts `mode`: `release`, `immediate` (default), or
+`native`. Keep the default only when the interaction is safe to commit on press;
+otherwise select `mode="release"`, which keeps release-time cancellation.
+`mode` replaces `enabled`: migrate `enabled={false}` to `mode="native"`.
+Omitting `mode` keeps the press-time navigation of earlier versions.
 
 Don't present release mode as faster than Next Link. Preparation after press
 needs a Next version whose router provides `experimental_prepare` (from
@@ -145,7 +144,7 @@ for full failure ordering.
 
 A managed anchor takes priority over containing regions, even with
 `mode="native"`. A native containing region does not change separately managed
-links, and a `FastLink` without `mode` uses release even inside an immediate
+links, and a `FastLink` without `mode` uses immediate even inside a release
 region. Managed links never take a region's mode.
 
 `FastLink` does not accept `as` or `legacyBehavior`. Render such links with

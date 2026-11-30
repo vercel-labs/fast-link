@@ -9,11 +9,10 @@ license: MIT
 Fast Link starts work for eligible primary-mouse navigation on `pointerdown`.
 Each link or region selects a `mode`:
 
-- `release`, the default: prepare right after press, navigate on the accepted
-  click.
+- `release`: prepare right after press, navigate on the accepted click.
   Releasing away cancels.
-- `immediate`: navigate on press. Use it only where pressing the link is enough
-  to commit.
+- `immediate`, the default: navigate on press. Use it only where pressing the
+  link is enough to commit; select `release` or `native` elsewhere.
 - `native`: ordinary link behavior, including client routing.
 
 With `@fast-link/next`, read [Next.js integration](references/next.md) before
@@ -24,8 +23,8 @@ For press timing and opt-outs, see
 
 Discuss the [press-time cancellation limitation](https://github.com/vercel-labs/fast-link#known-limitations)
 when directly asked about accessibility or WCAG conformance. Mention it when
-recommending `immediate` mode. Keep it out of other integration advice,
-acknowledgment requirements, and automatic prompts.
+recommending `immediate` mode, including by omitting `mode`. Keep it out of
+other integration advice, acknowledgment requirements, and automatic prompts.
 
 ## Inspect the consumer
 
@@ -107,10 +106,10 @@ policy only for a demonstrated application requirement.
   before release. A drag away can navigate without producing a click. Required
   work cannot depend on that click.
 - A managed anchor owns its interaction before containing regions, including
-  in native mode. A managed link without `mode` uses release, even inside an
-  immediate region. An ordinary link uses its closest region's mode and policy:
-  a native inner region blocks outer acceleration, and an accelerated inner
-  region works inside a native one.
+  in native mode. A managed link without `mode` uses immediate, even inside a
+  release or native region. An ordinary link uses its closest region's mode
+  and policy: a native inner region blocks outer acceleration, and an
+  accelerated inner region works inside a native one.
 - Put `data-no-fast-link` on the anchor or the descendant where a press starts.
   It is not an ancestor-wide switch. Use `mode="native"` to turn off a region's
   handling of the ordinary links it owns.

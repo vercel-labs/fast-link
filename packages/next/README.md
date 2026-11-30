@@ -1,11 +1,12 @@
 # ▲ @fast-link/next
 
 `FastLink`, `FastLinkRegion`, and `useFastLink` add mode-aware mouse
-navigation to App Router. In the default release mode they start preparing
-right after press and navigate on the accepted click. Preparation needs a supported Next runtime
+navigation to App Router. By default they navigate on mouse press, as earlier
+versions did. In release mode they start preparing right after press and
+navigate on the accepted click. Preparation needs a supported Next runtime
 (see [Requirements](#requirements)); on other versions release mode routes at
-the accepted click. `FastLink` runs your `onClick` and `onNavigate` handlers
-before navigating. Regions and custom hooks
+the accepted click. In release mode, `FastLink` runs your `onClick` and
+`onNavigate` handlers before navigating. Regions and custom hooks
 [accept during click capture](#leave-one-region-link-on-its-normal-path).
 
 For press timing and opt-outs, see
@@ -74,15 +75,15 @@ is included at `skills/fast-link/SKILL.md`.
 
 Every interface accepts `mode`:
 
-| Mode                | Behavior                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `release` (default) | Prepare after mouse press; navigate on the accepted click. Releasing away cancels.         |
-| `immediate`         | Navigate on mouse press, before release. Releasing away or a later click cannot cancel it. |
-| `native`            | Leave navigation to Next Link or the renderer, including client routing. No forced reload. |
+| Mode                  | Behavior                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `release`             | Prepare after mouse press; navigate on the accepted click. Releasing away cancels.         |
+| `immediate` (default) | Navigate on mouse press, before release. Releasing away or a later click cannot cancel it. |
+| `native`              | Leave navigation to Next Link or the renderer, including client routing. No forced reload. |
 
 ```tsx
-<FastLink href="/pricing">Prepare after press, navigate on click</FastLink>
-<FastLink href="/pricing" mode="immediate">Navigate on press</FastLink>
+<FastLink href="/pricing" mode="release">Prepare after press, navigate on click</FastLink>
+<FastLink href="/pricing">Navigate on press</FastLink>
 <FastLink href="/pricing" mode="native">Ordinary Next Link behavior</FastLink>
 ```
 
@@ -110,14 +111,14 @@ suppressed in every mode.
 
 ### Migrate from `enabled`
 
-`mode` replaces `enabled`. Earlier versions navigated on press; to keep that
-timing, use `mode="immediate"`. Omitting `mode` now selects release.
+`mode` replaces `enabled`. Omitting `mode` keeps the press-time navigation of
+earlier versions. Opt into release mode with `mode="release"`.
 
-| Before               | After                                          |
-| -------------------- | ---------------------------------------------- |
-| `enabled={false}`    | `mode="native"`                                |
-| `enabled={isFast}`   | `mode={isFast ? 'immediate' : 'native'}`       |
-| `enabled` or omitted | `mode="immediate"`, or omit `mode` for release |
+| Before               | After                                    |
+| -------------------- | ---------------------------------------- |
+| `enabled={false}`    | `mode="native"`                          |
+| `enabled={isFast}`   | `mode={isFast ? 'immediate' : 'native'}` |
+| `enabled` or omitted | Omit `mode`, or use `mode="immediate"`   |
 
 ## Configure one link
 
@@ -140,8 +141,8 @@ export function AccountLink() {
   navigation.
 - Preserves Next Link prefetching and native activation.
 - Keeps its own mode, options, and policy inside every `FastLinkRegion`,
-  including in native mode. A `FastLink` without `mode` uses release even
-  inside an immediate region.
+  including in native mode. A `FastLink` without `mode` uses immediate even
+  inside a release or native region.
 
 ## Add Fast Link to a navigation region
 
@@ -412,11 +413,11 @@ loading UI is not enough.
 
 ### Options shared by links, regions, and hooks
 
-| Option             | Type                         | Default     | Behavior                                                 |
-| ------------------ | ---------------------------- | ----------- | -------------------------------------------------------- |
-| `mode`             | `LinkMode`                   | `'release'` | `'release'`, `'immediate'`, or `'native'`                |
-| `navigationPolicy` | `FastNavigationPolicy`       | None        | Pure classification of App Router or document navigation |
-| `onFastNavigate`   | `(intent, decision) => void` | None        | Observes the frozen decision before navigation           |
+| Option             | Type                         | Default       | Behavior                                                 |
+| ------------------ | ---------------------------- | ------------- | -------------------------------------------------------- |
+| `mode`             | `LinkMode`                   | `'immediate'` | `'release'`, `'immediate'`, or `'native'`                |
+| `navigationPolicy` | `FastNavigationPolicy`       | None          | Pure classification of App Router or document navigation |
+| `onFastNavigate`   | `(intent, decision) => void` | None          | Observes the frozen decision before navigation           |
 
 `onFastNavigate` cannot change the selected action. Its return value is ignored,
 and navigation is still attempted if it throws.
@@ -435,13 +436,13 @@ runs on press instead.
 
 ### `FastLinkRegion`
 
-| Prop               | Type                         | Default     | Behavior                                          |
-| ------------------ | ---------------------------- | ----------- | ------------------------------------------------- |
-| `children`         | `ReactNode`                  | Required    | Supplies the existing link subtree                |
-| `basePath`         | `string`                     | `''`        | Removes one matching prefix before `router.push`  |
-| `mode`             | `LinkMode`                   | `'release'` | Selects the mode for ordinary links in the region |
-| `navigationPolicy` | `FastNavigationPolicy`       | None        | Selects App Router or document navigation         |
-| `onFastNavigate`   | `(intent, decision) => void` | None        | Observes the selected decision before navigation  |
+| Prop               | Type                         | Default       | Behavior                                          |
+| ------------------ | ---------------------------- | ------------- | ------------------------------------------------- |
+| `children`         | `ReactNode`                  | Required      | Supplies the existing link subtree                |
+| `basePath`         | `string`                     | `''`          | Removes one matching prefix before `router.push`  |
+| `mode`             | `LinkMode`                   | `'immediate'` | Selects the mode for ordinary links in the region |
+| `navigationPolicy` | `FastNavigationPolicy`       | None          | Selects App Router or document navigation         |
+| `onFastNavigate`   | `(intent, decision) => void` | None          | Observes the selected decision before navigation  |
 
 An ordinary link uses its closest region. A managed `FastLink` or `useFastLink`
 anchor owns its press before every containing region, in every mode.

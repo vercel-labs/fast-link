@@ -43,7 +43,7 @@ A single script unrelated to existing groups may stay directly under `scripts/`.
   `native`. Mode changes keep the controller and any follow-up click
   suppression. Its regions register at creation, and an ordinary link belongs
   to its closest region; managed anchors keep priority over every region.
-- Next applies the `release` default once, binds every entry point through
+- Next applies the `immediate` default once, binds every entry point through
   `useLinkInteraction`, and constructs only the selected mode's callbacks.
   `FastLink` accepts a release click in Next Link's `onNavigate`; regions and
   `useFastLink` accept during click capture. Preparation and navigation share

@@ -3,13 +3,12 @@
 ## 0.1.0
 
 - Add `mode` to `FastLink`, `FastLinkRegion`, and `useFastLink`, and export
-  `LinkMode`. `release`, the default, prepares right after press and navigates on
-  an accepted click. `immediate` navigates on press. `native` leaves navigation
-  to Next Link.
+  `LinkMode`. `immediate`, the default, navigates on press, as earlier versions
+  did. Opt-in `release` prepares right after press and navigates on an accepted
+  click. `native` leaves navigation to Next Link.
 - Replace the `enabled` prop with `mode`. Migrate `enabled={false}` to
-  `mode="native"`. Earlier versions navigated on press: use
-  `mode="immediate"`, or `mode={enabled ? 'immediate' : 'native'}`, to keep
-  that timing.
+  `mode="native"`, and `enabled={isFast}` to
+  `mode={isFast ? 'immediate' : 'native'}`.
 - In release mode, `FastLink` navigates after the caller's `onClick`, Next
   Link's checks, and the caller's `onNavigate`. Regions and the custom hook
   accept during click capture, after their supplied guards; later child click

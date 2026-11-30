@@ -1,5 +1,9 @@
 # Make early navigation an explicit mode
 
+Amended: the Next entry points default to `immediate`, not `release`, so apps
+that omit `mode` keep the press-time navigation of earlier versions. Release
+mode is opt-in.
+
 Consumers need a choice between keeping release-time cancellation and
 navigating as early as possible. One controller per root selects a mode:
 
@@ -26,7 +30,7 @@ All three modes ship in every entry point; selecting a mode at runtime
 doesn't reduce bundle size.
 
 The core controller requires an explicit mode. The Next entry points apply the
-`release` default and replace their separate `enabled` control with `native`.
+`immediate` default and replace their separate `enabled` control with `native`.
 The preparation-only controller keeps its `enabled` option.
 
 This supersedes the universal click-only rule in
