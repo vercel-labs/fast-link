@@ -132,9 +132,9 @@ The dynamic destination, `fixtures/next-16/app/benchmark/dynamic`, calls `connec
 - Every navigation, cold or prefetched, must make exactly one route request after the press. Prefetch requests made before the press don't count.
 - A dynamic route request may end as `net::ERR_ABORTED`, but only after a successful response. Any other failure, an abort without a successful response, or an abort on the static destination fails the run. Each `navigationChecks` entry records `beforeAborts` and `navigationAborts`, and the report's `routeAborts` totals them per scenario.
 
-Chromium reports these aborts for Next Link, release and immediate, so Fast Link does not cause them. The proxy doesn't cause them either. On 2026-11-20, at the revision before this network matrix was added, Playwright request events over 12 pages each showed Next Link's default prefetch request aborted on 11 of 12 pages over a direct connection and on 3 of 12 through the proxy at 100 ms RTT. The navigation request was aborted on all 12 pages in both cases.
+These aborts also happen with plain Next Link, with or without the proxy, so they come from the browser or Next.js, not Fast Link. Don't investigate them as a Fast Link problem unless a Fast Link scenario's `routeAborts` diverge from the Next Link baseline at the same RTT. On 2026-11-20, at the revision before this network matrix was added, Playwright request events over 12 pages each showed Next Link's default prefetch request aborted on 11 of 12 pages over a direct connection and on 3 of 12 through the proxy at 100 ms RTT. The navigation request was aborted on all 12 pages in both cases.
 
-The underlying cause hasn't been established.
+Chromium reports the abort after a successful response; whether Chromium or Next.js starts it hasn't been established.
 Destination commit still requires the destination content. Only the navigation request can deliver it, because a dynamic prefetch carries no page data.
 The one-request check can't tell whether a prefetch was used, because a dynamic navigation makes one request either way; `beforeAborts` records aborted prefetches.
 
