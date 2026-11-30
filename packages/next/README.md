@@ -40,16 +40,18 @@ navigation but doesn't abort the route request Next already started.
 
 ### Soft-navigation reporting in Chrome
 
-Chrome reports release-mode navigations as soft navigations when the app runs
-Next `16.5.0-canary.63` or later, whose React runs Suspense pings in the async
-context of the render that suspended. On earlier canaries, Chrome doesn't
-report a release-mode navigation that commits while the prepared response is
-still streaming, for example when the destination is slow. Monitoring tools
-that rely on soft navigations can then attribute later CLS and INP to the
-previous page.
+In Chrome 158, release-mode navigations are reported as soft navigations from
+Next `16.5.0-canary.63` (tested with `16.5.0-canary.65`), whose React runs
+Suspense pings in the async context of the render that suspended. With
+prepared navigation on `16.5.0-canary.42` through `canary.62`, Chrome 157 and
+158 don't report a release-mode navigation that commits while the prepared
+response is still streaming, for example when the destination is slow.
+Monitoring tools that rely on soft navigations can then attribute later CLS
+and INP to the previous page.
 
-Chrome never reports immediate-mode navigations as soft navigations, because
-immediate mode navigates on press, before the click.
+Chrome doesn't report immediate-mode navigations as soft navigations, because
+immediate mode navigates on press, before the click where Chrome starts
+tracking one.
 
 ## Install the package
 
