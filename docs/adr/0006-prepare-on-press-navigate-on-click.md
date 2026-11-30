@@ -35,8 +35,8 @@ that delays the press event. Every discard clears the task. A release before
 the task cancels it too, because its click follows in the same task. Before
 preparing, the task checks that the gesture is still pending, its root is
 active, and the root still owns the link, so a stale, discarded, or
-no-longer-owned gesture never prepares. A click matched before the task gets no prepared value and
-routes as it would without preparation. The cost is that preparation starts
+no-longer-owned gesture never prepares. A click matched before the task gets
+no prepared value and routes as it would without preparation. The cost is that preparation starts
 after the press task. A click the browser dispatches before then, for example
 under main-thread load, routes without preparation.
 
