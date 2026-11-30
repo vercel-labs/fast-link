@@ -50,12 +50,12 @@ export default async function Source({
       <h1>Soft navigation source</h1>
       <nav aria-label="Soft navigation">
         {variant === 'next' && <Link {...linkProps} />}
-        {variant === 'fast' && <FastLink {...linkProps} />}
+        {variant === 'fast' && <FastLink {...linkProps} mode="release" />}
         {variant === 'immediate' && (
           <FastLink {...linkProps} mode="immediate" />
         )}
         {variant === 'region' && (
-          <FastLinkRegion basePath="/docs">
+          <FastLinkRegion basePath="/docs" mode="release">
             <Link {...linkProps} />
           </FastLinkRegion>
         )}
