@@ -105,6 +105,7 @@ jobs:
         run: bash scripts/ci/install-browsers.sh chromium firefox webkit
 
       - name: Run browser and App Router tests
+        # Concurrent core and fixture suites can stall WebKit page creation past the 15 s timeout on 4-vCPU runners.
         run: pnpm exec turbo run test:browser test:fixtures --concurrency=1
 
       - name: Upload browser failure artifacts
