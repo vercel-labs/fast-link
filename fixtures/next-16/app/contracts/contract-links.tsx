@@ -60,8 +60,16 @@ export function ContractLinks(): JSX.Element {
         guard="to-native"
       />
       <ModeChangingHook id="hook-to-native" />
-      <PrefetchEnablingLink id="enable-release-document" kind="document" />
-      <PrefetchEnablingLink id="enable-release-router" kind="router" />
+      <PrefetchEnablingLink
+        id="enable-release-document"
+        kind="document"
+        mode="release"
+      />
+      <PrefetchEnablingLink
+        id="enable-release-router"
+        kind="router"
+        mode="release"
+      />
       <PrefetchEnablingLink
         id="enable-immediate-document"
         kind="document"
@@ -81,6 +89,7 @@ function NestedRegions(): JSX.Element {
   return (
     <section aria-label="Nested regions">
       <FastLinkRegion
+        mode="release"
         basePath="/docs"
         navigationPolicy={recordingPolicy('outer-release')}
         onFastNavigate={recordingObserver('outer-release')}
@@ -135,6 +144,7 @@ function NestedRegions(): JSX.Element {
             Native region
           </Link>
           <FastLinkRegion
+            mode="release"
             basePath="/docs"
             navigationPolicy={recordingPolicy('inner-release')}
             onFastNavigate={recordingObserver('inner-release')}

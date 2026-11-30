@@ -12,6 +12,7 @@ export function PrefetchLinks(): JSX.Element {
   return (
     <nav data-testid="prefetch-ready" data-ready={isReady}>
       <FastLink
+        mode="release"
         href="/contracts/static?from=prefetch-release"
         data-testid="prefetch-release"
         onFastNavigate={recordingObserver('prefetch-release')}
