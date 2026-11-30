@@ -13,7 +13,6 @@ const CANCELLATION_EVENTS = [
   'keydown',
 ] as const;
 
-/** Prepares work without navigating. A failed preparation leaves click-time fallback available. */
 export interface GestureOptions<P> {
   prepare(intent: FastLinkIntent): P | null;
 }
