@@ -122,6 +122,7 @@ export function PolicyLinks(): JSX.Element {
             Unknown ordinary link
           </Link>
           <AppLink
+            mode="release"
             href="/fast?owner=owned"
             prefetch={false}
             data-testid="policy-owned"
@@ -129,16 +130,23 @@ export function PolicyLinks(): JSX.Element {
             Owned
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=foreign"
             prefetch={false}
             data-testid="policy-foreign"
           >
             Foreign
           </AppLink>
-          <AppLink href="/fast" prefetch={false} data-testid="policy-unknown">
+          <AppLink
+            mode="release"
+            href="/fast"
+            prefetch={false}
+            data-testid="policy-unknown"
+          >
             Unknown
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=foreign"
             replace
             prefetch={false}
@@ -147,6 +155,7 @@ export function PolicyLinks(): JSX.Element {
             Document replace
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=owned"
             replace
             prefetch={false}
@@ -179,6 +188,7 @@ export function PolicyLinks(): JSX.Element {
             Immediate foreign
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=owned"
             data-no-fast-link
             prefetch={false}
@@ -187,6 +197,7 @@ export function PolicyLinks(): JSX.Element {
             Opt out
           </AppLink>
           <AppLink
+            mode="release"
             href="/slow?owner=owned"
             prefetch={false}
             data-testid="policy-pending"
@@ -211,6 +222,7 @@ export function PolicyLinks(): JSX.Element {
           {showPrefetch && (
             <>
               <AppLink
+                mode="release"
                 href="/prefetch-enabled"
                 prefetch={true}
                 data-testid="prefetch-enabled"
@@ -218,6 +230,7 @@ export function PolicyLinks(): JSX.Element {
                 Enabled prefetch
               </AppLink>
               <AppLink
+                mode="release"
                 href="/prefetch-disabled"
                 prefetch={false}
                 data-testid="prefetch-disabled"
@@ -228,6 +241,7 @@ export function PolicyLinks(): JSX.Element {
           )}
           <div style={{ height: 800 }} />
           <AppLink
+            mode="release"
             href="/fast?owner=owned&keep-scroll"
             prefetch={false}
             data-testid="policy-keep-scroll"
@@ -235,6 +249,7 @@ export function PolicyLinks(): JSX.Element {
             Keep scroll
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=owned"
             prefetch={false}
             data-testid="policy-default-scroll"
