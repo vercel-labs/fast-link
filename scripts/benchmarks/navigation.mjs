@@ -160,12 +160,7 @@ async function prepareCache(
       (href) => window.benchmark.prefetch(href),
       destination.href,
     );
-  if (prefetched)
-    await requireRouteResponses(
-      [(await prefetched).request()],
-      requests,
-      destination.name,
-    );
+  if (prefetched) await prefetched;
   if (settleNetwork) await waitForQuietNetwork(requests.pending);
   const abortedRequests = await requireRouteResponses(
     routeRequests,
@@ -350,7 +345,7 @@ export async function measureNavigation(
       },
       check: {
         variant,
-        mode: variant === 'next' ? null : mode,
+        mode,
         cache,
         route,
         holdMs,

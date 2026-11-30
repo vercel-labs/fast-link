@@ -74,10 +74,10 @@ function completeReport(result, batch) {
     throw new Error('Benchmark scenarios are incomplete');
   if (result.navigationChecks)
     result.routeAborts = summarizeRouteAborts(result.navigationChecks);
-  if (batch === undefined)
-    for (const metric of Object.values(result.metrics))
-      Object.assign(metric, summarize(metric.samples, metric));
-  if (batch === undefined) validateReport(result);
+  if (batch !== undefined) return;
+  for (const metric of Object.values(result.metrics))
+    Object.assign(metric, summarize(metric.samples, metric));
+  validateReport(result);
 }
 
 /**
