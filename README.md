@@ -22,7 +22,7 @@ pages.
 
 Use Fast Link for ordinary links between pages in your app. Examples include
 documentation, product pages, dashboard views, and links to form or checkout
-pages. Immediate mode, the default, fits only links where pressing is enough to
+pages. Immediate mode, the Next default, fits only links where pressing is enough to
 commit to navigation. Elsewhere, opt into `mode="release"` or opt out.
 
 Keep ordinary click behavior for:
@@ -184,7 +184,7 @@ conditions, and environment in the report before using it to support a claim.
 In immediate mode, Fast Link starts mouse navigation on press. Moving away
 before release won't cancel it, and Fast Link provides no built-in abort or
 undo. Sites requiring WCAG Level A or AA conformance should not use immediate
-mode, the default; select `mode="release"` or `mode="native"`. Release mode
+mode, the Next default; select `mode="release"` or `mode="native"`. Release mode
 keeps release-time cancellation, but opting into it doesn't by itself establish
 conformance.
 
