@@ -71,8 +71,10 @@ export function createLinkInteraction<P>(
 
   /**
    * Immediate mode: arm suppression before user code, run the guard, then
-   * navigate with inputs that are still current. Guard and navigation errors
-   * propagate; suppression stays armed after every outcome.
+   * navigate with inputs that are still current. New root input, a mode
+   * change, destruction, deactivation, or lost ownership cancels; same-mode
+   * option and href changes apply. Guard and navigation errors propagate;
+   * suppression stays armed after every outcome.
    */
   function navigateOnPress(
     event: PointerEvent,
@@ -82,29 +84,12 @@ export function createLinkInteraction<P>(
     followup = armFollowupClick(root, intent.anchor);
     const attempt = inputVersion;
     if (pressOptions.beforeNavigate?.(intent) === false) return;
-
-    const current = resolveCurrentPress(event, intent.anchor, attempt);
-    if (!current) return;
-    current.options.navigate(current.intent);
-  }
-
-  /**
-   * Rechecks the attempt after the guard. New root input, a mode change,
-   * destruction, or deactivation invalidates it; same-mode option and href
-   * changes apply.
-   */
-  function resolveCurrentPress(
-    event: PointerEvent,
-    anchor: HTMLAnchorElement,
-    attempt: number,
-  ): { intent: FastLinkIntent; options: ImmediateLinkOptions } | null {
+    // Destruction and mode changes also advance inputVersion.
     const current = selected;
-    if (isDestroyed || inputVersion !== attempt || !isActive()) return null;
-    if (current.mode !== 'immediate') return null;
-    if (!isInteractionOwner(root, anchor)) return null;
-
-    const intent = getLinkIntent(event.target, anchor);
-    return intent ? { intent, options: current.options } : null;
+    if (inputVersion !== attempt || current.mode !== 'immediate') return;
+    if (!isActive() || !isInteractionOwner(root, intent.anchor)) return;
+    const currentIntent = getLinkIntent(event.target, intent.anchor);
+    if (currentIntent) current.options.navigate(currentIntent);
   }
 
   // A new root press settles earlier suppression and invalidates a running guard in every mode.
