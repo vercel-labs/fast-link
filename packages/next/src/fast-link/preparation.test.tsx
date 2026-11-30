@@ -23,6 +23,7 @@ it('prepares before click and commits once after caller guards', () => {
   });
   const { getByRole } = render(
     <FastLink
+      mode="release"
       href="/guide"
       navigationPolicy={policy}
       onClick={() => events.push('click')}
@@ -55,7 +56,7 @@ it('routes a click accepted before the preparation task without preparing', () =
   router.experimental_prepare = prepare;
   const policy = vi.fn(() => ({ kind: 'router' as const }));
   const { getByRole } = render(
-    <FastLink href="/guide" navigationPolicy={policy}>
+    <FastLink mode="release" href="/guide" navigationPolicy={policy}>
       Guide
     </FastLink>,
   );
@@ -81,6 +82,7 @@ it.each(['onClick', 'onNavigate'] as const)(
     const observe = vi.fn();
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href="/guide"
         navigationPolicy={policy}
         onFastNavigate={observe}
@@ -116,6 +118,7 @@ it.each(['throw', 'invalid'] as const)(
     });
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href="/guide"
         navigationPolicy={policy}
         onFastNavigate={observe}
@@ -147,7 +150,13 @@ it('keeps click routing available when the provider throws during preparation', 
     throw new Error('disabled router queue');
   });
   const { getByRole } = render(
-    <FastLink href="/guide" replace scroll={false} transitionTypes={['slide']}>
+    <FastLink
+      mode="release"
+      href="/guide"
+      replace
+      scroll={false}
+      transitionTypes={['slide']}
+    >
       Guide
     </FastLink>,
   );
@@ -166,12 +175,14 @@ it('discards stale preparation after href and options change', () => {
   const replace = vi.fn();
   router.experimental_prepare = vi.fn(() => ({ push, replace }));
   const { getByRole, rerender } = render(
-    <FastLink href="/first">Guide</FastLink>,
+    <FastLink mode="release" href="/first">
+      Guide
+    </FastLink>,
   );
   const anchor = getByRole('link');
   pointerDown(anchor);
   rerender(
-    <FastLink href="/second" replace scroll={false}>
+    <FastLink mode="release" href="/second" replace scroll={false}>
       Guide
     </FastLink>,
   );
@@ -199,6 +210,7 @@ it.each(['onClick', 'onNavigate'] as const)(
       const [changed, setChanged] = useState(false);
       return (
         <FastLink
+          mode="release"
           href="/guide"
           navigationPolicy={changed ? nextPolicy : firstPolicy}
           {...{ [guard]: () => flushSync(() => setChanged(true)) }}
@@ -233,6 +245,7 @@ it('uses routing options and observation committed during onNavigate', () => {
     const [changed, setChanged] = useState(false);
     return (
       <FastLink
+        mode="release"
         href="/guide"
         navigationPolicy={() => ({ kind: 'router' })}
         replace={changed}
@@ -270,6 +283,7 @@ it('uses an onNavigate guard committed during onClick', () => {
     const [changed, setChanged] = useState(false);
     return (
       <FastLink
+        mode="release"
         href="/guide"
         onClick={() => flushSync(() => setChanged(true))}
         onNavigate={changed ? guard : undefined}
@@ -291,6 +305,7 @@ it('uses an onNavigate guard committed during onClick', () => {
 it('discards preparation in a microtask when Next Link never calls onNavigate', async () => {
   const { getByRole } = render(
     <FastLink
+      mode="release"
       href="/guide"
       onClick={(event) => event.currentTarget.setAttribute('download', '')}
     >
@@ -317,6 +332,7 @@ it('discards preparation when the caller onClick throws', () => {
   const failure = new Error('onClick failed');
   const { getByRole } = render(
     <FastLink
+      mode="release"
       href="/guide"
       onClick={() => {
         throw failure;

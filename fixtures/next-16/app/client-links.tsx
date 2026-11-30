@@ -18,6 +18,7 @@ export function ClientLinks(): JSX.Element {
       <RefChangingLink guard="prefetch" />
       <RefChangingRenderer />
       <FastLink
+        mode="release"
         href="/fast"
         data-testid="cancel"
         prefetch={false}
@@ -39,6 +40,7 @@ export function ClientLinks(): JSX.Element {
         Native
       </FastLink>
       <FastLink
+        mode="release"
         href="/slow"
         data-testid="slow"
         prefetch={false}
@@ -47,6 +49,7 @@ export function ClientLinks(): JSX.Element {
         Slow <Status />
       </FastLink>
       <FastLink
+        mode="release"
         href="/slow"
         data-testid="churn"
         prefetch={false}
@@ -64,7 +67,7 @@ export function ClientLinks(): JSX.Element {
       >
         Churn
       </FastLink>
-      <FastLinkRegion>
+      <FastLinkRegion mode="release">
         <div
           onClickCapture={(event) => {
             record(
@@ -74,6 +77,7 @@ export function ClientLinks(): JSX.Element {
           }}
         >
           <FastLink
+            mode="release"
             href="/slow?from=capture"
             data-testid="capture-stop"
             prefetch={false}
@@ -87,6 +91,7 @@ export function ClientLinks(): JSX.Element {
       <ImmediateLinks record={record} />
       <div style={{ height: 800 }} />
       <FastLink
+        mode="release"
         href="/fast?from=options"
         data-testid="options"
         prefetch={false}
@@ -96,6 +101,7 @@ export function ClientLinks(): JSX.Element {
         Options
       </FastLink>
       <FastLinkRegion
+        mode="release"
         basePath="/docs"
         onFastNavigate={() => record('region-fast')}
       >
@@ -193,6 +199,7 @@ function ImmediateLinks({
             Immediate region
           </Link>
           <FastLink
+            mode="release"
             href="/fast?from=release-in-immediate"
             data-testid="release-in-immediate"
             prefetch={false}
@@ -219,6 +226,7 @@ function GuardPolicyLink(): JSX.Element {
   const [documentNavigation, setDocumentNavigation] = useState(false);
   return (
     <FastLink
+      mode="release"
       href="/fast?from=guard-policy"
       data-testid="guard-policy"
       prefetch={false}
@@ -257,6 +265,7 @@ function ShadowCaptureLink({
       {root &&
         createPortal(
           <FastLinkRegion
+            mode="release"
             basePath="/docs"
             onFastNavigate={() => record('shadow-region-fast')}
           >
@@ -271,6 +280,7 @@ function ShadowCaptureLink({
               }}
             >
               <FastLink
+                mode="release"
                 href="/slow?from=closed-capture"
                 prefetch={false}
                 style={{ display: 'block', width: 200, height: 40 }}
@@ -315,6 +325,7 @@ function RefChangingLink({
   const update = () => flushSync(() => setChanged(true));
   return (
     <FastLink
+      mode="release"
       href={
         changed || guard === 'prefetch'
           ? `/fast?from=ref-${guard}`
@@ -346,6 +357,7 @@ function RefChangingRenderer() {
   const [changed, setChanged] = useState(false);
   const href = changed ? '/fast?from=ref-hook' : '/object?from=stale-ref';
   const binding = useFastLink({
+    mode: 'release',
     href,
     onClickCapture: () => flushSync(() => setChanged(true)),
     onFastNavigate: () =>

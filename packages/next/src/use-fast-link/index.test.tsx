@@ -16,7 +16,11 @@ it('prepares right after press and commits at click capture after the caller gua
   const push = vi.fn(() => events.push('commit'));
   router.experimental_prepare = vi.fn(() => ({ push, replace: vi.fn() }));
   const { getByRole } = render(
-    <HookLink href="/guide" onClickCapture={() => events.push('guard')} />,
+    <HookLink
+      mode="release"
+      href="/guide"
+      onClickCapture={() => events.push('guard')}
+    />,
   );
   const anchor = getByRole('link');
   pointerDown(anchor);
@@ -36,6 +40,7 @@ it.each(['onClickCapture', 'onNavigate'] as const)(
     const policy = vi.fn(() => ({ kind: 'router' as const }));
     const { getByRole } = render(
       <HookLink
+        mode="release"
         href="/guide"
         navigationPolicy={policy}
         {...{
@@ -67,6 +72,7 @@ it('reads policy and commit options after a capture guard synchronously commits 
   function Renderer() {
     const [changed, setChanged] = useState(false);
     const binding = useFastLink({
+      mode: 'release',
       href: '/guide',
       replace: changed,
       navigationPolicy: changed ? nextPolicy : () => ({ kind: 'router' }),
@@ -100,6 +106,7 @@ it('publishes the capture guard before a replacement ref dispatches a click', ()
   };
   const { getByRole, rerender } = render(
     <HookLink
+      mode="release"
       href="/guide"
       forwardedRef={firstRef}
       onClickCapture={() => observed.push('first')}
@@ -108,6 +115,7 @@ it('publishes the capture guard before a replacement ref dispatches a click', ()
   pointerDown(getByRole('link'));
   rerender(
     <HookLink
+      mode="release"
       href="/guide"
       forwardedRef={secondRef}
       onClickCapture={() => observed.push('second')}
@@ -168,6 +176,7 @@ it('prevents the click without navigating when the supplied onNavigate throws', 
   // A plain anchor renderer has no Link click handler to prevent the click.
   function Renderer() {
     const binding = useFastLink({
+      mode: 'release',
       href: '/guide',
       navigationPolicy: policy,
       onNavigate: () => {

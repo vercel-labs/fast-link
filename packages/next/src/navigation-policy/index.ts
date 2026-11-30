@@ -33,10 +33,9 @@ export type FastNavigationPolicy = (
 /** Navigation controls shared by Next links, regions, and the custom-renderer hook. */
 export type NavigationOptions = {
   /**
-   * `release` (default) prepares right after press and navigates on an accepted
-   * click.
-   * `immediate` navigates on press. `native` leaves navigation to the link or
-   * renderer.
+   * `immediate` (default) navigates on press. `release` prepares right after
+   * press and navigates on an accepted click. `native` leaves navigation to the
+   * link or renderer.
    */
   mode?: LinkMode;
   /** Chooses router or document navigation. May run on press and click; must have no side effects. */

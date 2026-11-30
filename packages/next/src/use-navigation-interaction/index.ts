@@ -35,13 +35,13 @@ export type CommittedNavigation = {
  * controller or replaces a caller ref.
  *
  * @param mode Entry points pass their optional `mode` prop through unchanged;
- * this default is the only place Next selects `release`.
+ * this default is the only place Next selects a mode for an omitted prop.
  */
 export function useNavigationInteraction<
   C extends CommittedNavigation,
   T extends HTMLElement,
 >(
-  mode: LinkMode = 'release',
+  mode: LinkMode = 'immediate',
   current: C,
   forwardedRef?: ForwardedRef<T>,
 ): {

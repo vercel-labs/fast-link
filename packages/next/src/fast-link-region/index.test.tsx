@@ -16,7 +16,7 @@ import { FastLinkRegion } from './index';
 it('leaves a managed click to a stopping ancestor guard', () => {
   const observed: boolean[] = [];
   const { getByRole } = render(
-    <FastLinkRegion>
+    <FastLinkRegion mode="release">
       <div
         onClickCapture={(event) => {
           observed.push(event.defaultPrevented);
@@ -24,7 +24,9 @@ it('leaves a managed click to a stopping ancestor guard', () => {
           event.stopPropagation();
         }}
       >
-        <FastLink href="/pricing">Pricing</FastLink>
+        <FastLink mode="release" href="/pricing">
+          Pricing
+        </FastLink>
       </div>
     </FastLinkRegion>,
   );
@@ -42,7 +44,7 @@ describe('FastLinkRegion', () => {
     const push = vi.fn();
     router.experimental_prepare = vi.fn(() => ({ push, replace: vi.fn() }));
     const { getByRole } = render(
-      <FastLinkRegion basePath="/docs">
+      <FastLinkRegion mode="release" basePath="/docs">
         <nav>
           <Link href="/pricing?from=region">Pricing</Link>
         </nav>
@@ -67,7 +69,10 @@ describe('FastLinkRegion', () => {
     const events: string[] = [];
     const { getByRole } = render(
       <div onClick={() => events.push('parent')}>
-        <FastLinkRegion onFastNavigate={() => events.push('fast')}>
+        <FastLinkRegion
+          mode="release"
+          onFastNavigate={() => events.push('fast')}
+        >
           <nav onClick={() => events.push('nav')}>
             <Link href="/pricing" onClick={() => events.push('link')}>
               Pricing
@@ -88,7 +93,7 @@ describe('FastLinkRegion', () => {
 
   it('routes plain anchors inside the base path and leaves opt-outs native', () => {
     const { getByText } = render(
-      <FastLinkRegion basePath="/docs">
+      <FastLinkRegion mode="release" basePath="/docs">
         <a href="/docs">Root</a>
         <a href="/docs/pricing">Pricing</a>
         <a href="/docs-extra">Lookalike prefix</a>
@@ -125,7 +130,7 @@ describe('FastLinkRegion', () => {
     expect(router.push).not.toHaveBeenCalled();
 
     rerender(
-      <FastLinkRegion>
+      <FastLinkRegion mode="release">
         <Link
           href="/pricing"
           data-no-fast-link
@@ -163,7 +168,7 @@ describe('FastLinkRegion', () => {
   it('keeps touch, pen, and modified presses native', () => {
     const clicks: string[] = [];
     const { getByRole } = render(
-      <FastLinkRegion>
+      <FastLinkRegion mode="release">
         <a
           href="/pricing"
           onClick={(event) => {
@@ -195,7 +200,7 @@ describe('FastLinkRegion', () => {
     const first = vi.fn();
     const second = vi.fn();
     const { getByRole, rerender } = render(
-      <FastLinkRegion onFastNavigate={first}>
+      <FastLinkRegion mode="release" onFastNavigate={first}>
         <a href="/pricing">Pricing</a>
       </FastLinkRegion>,
     );
@@ -208,7 +213,7 @@ describe('FastLinkRegion', () => {
     const nextRouter = { push: vi.fn(), replace: vi.fn() };
     routing.current = nextRouter;
     rerender(
-      <FastLinkRegion onFastNavigate={second}>
+      <FastLinkRegion mode="release" onFastNavigate={second}>
         <a href="/pricing">Pricing</a>
       </FastLinkRegion>,
     );
@@ -296,7 +301,7 @@ describe('FastLinkRegion', () => {
   it('prevents an immediate managed follow-up click before a stopping ancestor guard', () => {
     const observed: boolean[] = [];
     const { getByRole } = render(
-      <FastLinkRegion>
+      <FastLinkRegion mode="release">
         <div
           onClickCapture={(event) => {
             observed.push(event.defaultPrevented);
@@ -329,6 +334,7 @@ describe('FastLinkRegion', () => {
     try {
       const { getByRole } = render(
         <FastLinkRegion
+          mode="release"
           onFastNavigate={() => {
             throw failure;
           }}
@@ -355,8 +361,12 @@ it('preserves managed ownership and cleans up composed controllers in StrictMode
   const managedPolicy = vi.fn(() => ({ kind: 'router' as const }));
   const { getByRole, unmount } = render(
     <StrictMode>
-      <FastLinkRegion navigationPolicy={regionPolicy}>
-        <FastLink href="/managed" navigationPolicy={managedPolicy}>
+      <FastLinkRegion mode="release" navigationPolicy={regionPolicy}>
+        <FastLink
+          mode="release"
+          href="/managed"
+          navigationPolicy={managedPolicy}
+        >
           Managed
         </FastLink>
       </FastLinkRegion>
@@ -379,7 +389,7 @@ it('preserves managed ownership and cleans up composed controllers in StrictMode
   unmount();
   pointerDown(anchor);
   const live = render(
-    <FastLinkRegion>
+    <FastLinkRegion mode="release">
       <span data-testid="mount" />
     </FastLinkRegion>,
   );

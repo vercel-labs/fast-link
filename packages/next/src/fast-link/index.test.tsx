@@ -14,7 +14,9 @@ import { FastLink } from './index';
 describe('FastLink', () => {
   it('starts accepted navigation once and preserves the pre-base-path string', () => {
     const { getByRole } = render(
-      <FastLink href="/pricing?from=nav#plans">Pricing</FastLink>,
+      <FastLink mode="release" href="/pricing?from=nav#plans">
+        Pricing
+      </FastLink>,
     );
 
     pointerDown(getByRole('link'));
@@ -32,6 +34,7 @@ describe('FastLink', () => {
   it('uses replace, scroll, and transition types', () => {
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href="/pricing"
         replace
         scroll={false}
@@ -54,6 +57,7 @@ describe('FastLink', () => {
   it('keeps an object pathname while using the validated query and hash', () => {
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href={{ pathname: '/caf%C3%A9', query: { ref: 'a b' }, hash: 'menu' }}
       >
         Café
@@ -73,6 +77,7 @@ describe('FastLink', () => {
     const order: string[] = [];
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href="/pricing"
         onNavigate={(event) => {
           order.push('onNavigate');
@@ -98,6 +103,7 @@ describe('FastLink', () => {
     const { getByRole } = render(
       <div onClick={() => events.push('parent')}>
         <FastLink
+          mode="release"
           href="/pricing"
           onClick={() => events.push('click')}
           onNavigate={() => events.push('navigate')}
@@ -125,7 +131,9 @@ describe('FastLink', () => {
     'leaves %s pointer input to Link',
     (_name, pointerType, input) => {
       const { getByRole } = render(
-        <FastLink href="/pricing">Pricing</FastLink>,
+        <FastLink mode="release" href="/pricing">
+          Pricing
+        </FastLink>,
       );
 
       pointerDown(getByRole('link'), pointerType, input);
@@ -140,7 +148,7 @@ describe('FastLink', () => {
     ['hash', { href: '#pricing' }],
   ])('leaves %s links to Link', (_name, props) => {
     const { getByRole } = render(
-      <FastLink href="/pricing" {...props}>
+      <FastLink mode="release" href="/pricing" {...props}>
         Pricing
       </FastLink>,
     );
@@ -152,12 +160,18 @@ describe('FastLink', () => {
 
   it('uses current props at click after a destination update', () => {
     const { getByRole, rerender } = render(
-      <FastLink href="/first">First</FastLink>,
+      <FastLink mode="release" href="/first">
+        First
+      </FastLink>,
     );
     const anchor = getByRole('link');
     pointerDown(anchor);
 
-    rerender(<FastLink href="/second">Second</FastLink>);
+    rerender(
+      <FastLink mode="release" href="/second">
+        Second
+      </FastLink>,
+    );
     const allowed = fireEvent.click(anchor, { detail: 1 });
     pointerDown(anchor);
 
@@ -181,6 +195,7 @@ describe('FastLink', () => {
 
       return (
         <FastLink
+          mode="release"
           href={href}
           replace={replace}
           ref={anchor}
@@ -205,6 +220,7 @@ describe('FastLink', () => {
   it('keeps the gesture when an inline ref changes on rerender', () => {
     const { getByRole, rerender } = render(
       <FastLink
+        mode="release"
         href="/first"
         ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
       >
@@ -216,6 +232,7 @@ describe('FastLink', () => {
 
     rerender(
       <FastLink
+        mode="release"
         href="/second"
         ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
       >
@@ -236,6 +253,7 @@ describe('FastLink', () => {
       const [count, setCount] = useState(0);
       return (
         <FastLink
+          mode="release"
           href="/pricing"
           ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
           onFastNavigate={() => setCount((value) => value + 1)}
@@ -276,7 +294,7 @@ describe('FastLink', () => {
       events.push('second null');
     };
     const { getByRole, rerender, unmount } = render(
-      <FastLink href="/first" ref={firstRef}>
+      <FastLink mode="release" href="/first" ref={firstRef}>
         First
       </FastLink>,
     );
@@ -285,6 +303,7 @@ describe('FastLink', () => {
 
     rerender(
       <FastLink
+        mode="release"
         href="/second"
         ref={secondRef}
         replace
@@ -324,7 +343,7 @@ describe('FastLink', () => {
         observed.push([first.current, second.current]);
       }, [swapped]);
       return (
-        <FastLink href="/pricing" ref={swapped ? second : first}>
+        <FastLink mode="release" href="/pricing" ref={swapped ? second : first}>
           Pricing
         </FastLink>
       );
@@ -343,6 +362,7 @@ describe('FastLink', () => {
   it('survives repeated rerenders without duplicating navigation', () => {
     const { getByRole, rerender } = render(
       <FastLink
+        mode="release"
         href="/first"
         ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
       >
@@ -354,6 +374,7 @@ describe('FastLink', () => {
     for (let iteration = 0; iteration < 50; iteration++) {
       rerender(
         <FastLink
+          mode="release"
           href={`/route-${iteration}`}
           ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
         >
@@ -363,6 +384,7 @@ describe('FastLink', () => {
       pointerDown(anchor);
       rerender(
         <FastLink
+          mode="release"
           href={`/route-${iteration}`}
           ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
         >
@@ -381,7 +403,7 @@ describe('FastLink', () => {
   it('forwards the anchor ref and removes the controller on unmount', () => {
     const ref = { current: null as HTMLAnchorElement | null };
     const { getByRole, unmount } = render(
-      <FastLink href="/pricing" ref={ref}>
+      <FastLink mode="release" href="/pricing" ref={ref}>
         Pricing
       </FastLink>,
     );
@@ -399,6 +421,7 @@ describe('FastLink', () => {
     const events: string[] = [];
     const { unmount } = render(
       <FastLink
+        mode="release"
         href="/pricing"
         ref={(element) => {
           if (element) {
@@ -430,6 +453,7 @@ describe('FastLink', () => {
     try {
       const { getByRole } = render(
         <FastLink
+          mode="release"
           href="/pricing"
           onFastNavigate={() => {
             throw failure;
@@ -458,6 +482,7 @@ it('skips policy and observation after Link cancellation', () => {
   const observe = vi.fn();
   const { getByRole } = render(
     <FastLink
+      mode="release"
       href="/pricing"
       navigationPolicy={policy}
       onFastNavigate={observe}
@@ -478,6 +503,7 @@ it('surfaces Link guard errors at click without navigating', () => {
   const policy = vi.fn();
   const { getByRole } = render(
     <FastLink
+      mode="release"
       href="/pricing"
       navigationPolicy={policy}
       onNavigate={() => {

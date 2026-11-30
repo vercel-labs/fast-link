@@ -33,11 +33,11 @@ type CommittedLink = CommittedNavigation &
 /**
  * Next.js Link with early mouse navigation in the selected `mode`.
  *
- * - `release` (default) prepares right after press and navigates after the
- *   caller's `onClick`, Next Link's checks, and the caller's `onNavigate`.
- * - `immediate` runs `onNavigate`, then navigates on press. The follow-up
- *   click stays prevented even if `onNavigate` cancels or throws; click
- *   handlers still run if the link is still mounted.
+ * - `release` prepares right after press and navigates after the caller's
+ *   `onClick`, Next Link's checks, and the caller's `onNavigate`.
+ * - `immediate` (default) runs `onNavigate`, then navigates on press. The
+ *   follow-up click stays prevented even if `onNavigate` cancels or throws;
+ *   click handlers still run if the link is still mounted.
  * - `native` leaves navigation to Next Link.
  *
  * Keeps its own mode and options inside every `FastLinkRegion`.

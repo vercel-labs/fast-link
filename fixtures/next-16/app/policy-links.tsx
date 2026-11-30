@@ -64,6 +64,7 @@ const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(function AppLink(
 function AppRegion({ children }: { children: ReactNode }) {
   return (
     <FastLinkRegion
+      mode="release"
       basePath="/docs"
       navigationPolicy={navigationPolicy}
       onFastNavigate={() =>

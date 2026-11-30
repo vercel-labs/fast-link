@@ -39,8 +39,9 @@ describe('navigation policy', () => {
       };
     };
     const { getByRole } = render(
-      <FastLinkRegion navigationPolicy={regionPolicy}>
+      <FastLinkRegion mode="release" navigationPolicy={regionPolicy}>
         <FastLink
+          mode="release"
           href="/pricing"
           replace
           scroll
@@ -78,8 +79,17 @@ it.each([{ mode: 'native' as const }, { 'data-no-fast-link': '' }])(
       replace: vi.fn(),
     }));
     const { getByRole } = render(
-      <FastLinkRegion navigationPolicy={policy} onFastNavigate={observe}>
-        <FastLink href="/pricing" {...options} onFastNavigate={observe}>
+      <FastLinkRegion
+        mode="release"
+        navigationPolicy={policy}
+        onFastNavigate={observe}
+      >
+        <FastLink
+          mode="release"
+          href="/pricing"
+          {...options}
+          onFastNavigate={observe}
+        >
           Pricing
         </FastLink>
       </FastLinkRegion>,
@@ -109,7 +119,7 @@ it.each([undefined, false, true])(
       return { kind: 'router', scroll };
     };
     const { getByRole } = render(
-      <FastLinkRegion basePath="/docs" navigationPolicy={policy}>
+      <FastLinkRegion mode="release" basePath="/docs" navigationPolicy={policy}>
         <a href="/docs/docs/guide?q=yes#read">Guide</a>
       </FastLinkRegion>,
     );
@@ -126,6 +136,7 @@ it.each([undefined, false, true])(
   (scroll) => {
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href={{ pathname: '/guide', query: { ref: 'a b' }, hash: 'read' }}
         replace
         scroll={false}
