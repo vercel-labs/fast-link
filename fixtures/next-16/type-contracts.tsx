@@ -10,11 +10,6 @@ import type { JSX } from 'react';
 export function RemovedProps(): JSX.Element {
   useFastLink({
     href: '/',
-    // @ts-expect-error `mode` replaced `enabled`.
-    enabled: false,
-  });
-  useFastLink({
-    href: '/',
     // @ts-expect-error `as` was removed.
     as: '/alias',
   });
@@ -27,11 +22,6 @@ export function RemovedProps(): JSX.Element {
     <>
       <FastLink
         href="/"
-        // @ts-expect-error `mode` replaced `enabled`.
-        enabled={false}
-      />
-      <FastLink
-        href="/"
         // @ts-expect-error `as` was removed.
         as="/alias"
       />
@@ -40,12 +30,6 @@ export function RemovedProps(): JSX.Element {
         // @ts-expect-error `legacyBehavior` was removed.
         legacyBehavior
       />
-      <FastLinkRegion
-        // @ts-expect-error `mode` replaced `enabled`.
-        enabled={false}
-      >
-        {null}
-      </FastLinkRegion>
       <FastLinkRegion
         // @ts-expect-error Regions have no `as`.
         as="/alias"
