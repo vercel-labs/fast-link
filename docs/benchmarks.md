@@ -14,7 +14,8 @@ pnpm benchmark --output "$results/full.json"
 
 - Add `--case core|react|next` to run one case.
 - Add `--modes release,immediate,native` to run a subset of Fast Link modes.
-- Add `--rtt 100` to run the [network navigation matrix](#network-navigation) with 100 ms of added round-trip time. Omitting `--rtt`, or passing `--rtt 0`, runs the localhost workload unchanged. A complete measurement is one default run plus one `--rtt 100` run.
+- Add `--rtt 100` to run the [network navigation matrix](#network-navigation) with 100 ms of added round-trip time. Omitting `--rtt`, or passing `--rtt 0`, runs the localhost workload.
+- A complete measurement is one default run plus one `--rtt 100` run.
 - Before starting the server, `pnpm benchmark` runs a cached Turbo build of the Next.js fixture and its dependencies, so it measures the current working tree.
 - Save output outside source checkouts. Failed runs retain partial samples and errors; do not publish them.
 - Local runs write JSON only; the README summary is maintained manually.
@@ -32,7 +33,9 @@ pnpm benchmark:compare --base /absolute/path/to/base-checkout --output "$results
 - Both revisions use the head workload, frozen installs, and forced production builds of the Next.js fixture and its dependencies. Each retains its own package source and external dependency versions.
 - Base/head execution alternates on the same runner.
 - Comparisons reuse Chromium and one server per checkout; each batch and navigation sample uses fresh browser contexts.
-- The fixture calls Fast Link APIs only in `fixtures/next-16/app/benchmark/bindings.tsx`. For an older base, comparison replaces that file with a copy from `scripts/benchmarks/bindings/`: `click-preparation.tsx` for a base that exports `createClickPreparation` but not `createLinkInteraction`, such as [#42](https://github.com/vercel-labs/fast-link/pull/42)'s head `48e540f` (pass `--modes release`), or `fast-link.tsx` for a base that exports `createFastLink` but not `createClickPreparation` (pass `--modes immediate`).
+- The fixture calls Fast Link APIs only in `fixtures/next-16/app/benchmark/bindings.tsx`. For an older base, comparison replaces that file with one from `scripts/benchmarks/bindings/`:
+  - `click-preparation.tsx` for a base that exports `createClickPreparation` but not `createLinkInteraction`, such as `48e540f`, the head of [#42](https://github.com/vercel-labs/fast-link/pull/42). Pass `--modes release`.
+  - `fast-link.tsx` for a base that exports `createFastLink` but not `createClickPreparation`. Pass `--modes immediate`.
 - `--case core|react|next` narrows an investigation. `--rtt MS` applies the same network delay to both revisions. Both revisions must have matching scenario sets, units, sample counts, and runner environments.
 - A valid slowdown succeeds. Invalid, incomplete, incompatible, or failed measurements fail and retain available JSON diagnostics.
 - `base.json` and `head.json` combine the five batches per revision; individual batch files retain raw measurements. `verdict.json` records success or failure and elapsed comparison time.
@@ -132,11 +135,11 @@ The dynamic destination, `fixtures/next-16/app/benchmark/dynamic`, calls `connec
 - Every navigation, cold or prefetched, must make exactly one route request after the press. Prefetch requests made before the press don't count.
 - A dynamic route request may end as `net::ERR_ABORTED`, but only after a successful response. Any other failure, an abort without a successful response, or an abort on the static destination fails the run. Each `navigationChecks` entry records `beforeAborts` and `navigationAborts`, and the report's `routeAborts` totals them per scenario.
 
-These aborts also happen with plain Next Link, with or without the proxy, so they come from the browser or Next.js, not Fast Link. Don't investigate them as a Fast Link problem unless a Fast Link scenario's `routeAborts` diverge from the Next Link baseline at the same RTT. On 2026-11-20, at the revision before this network matrix was added, Playwright request events over 12 pages each showed Next Link's default prefetch request aborted on 11 of 12 pages over a direct connection and on 3 of 12 through the proxy at 100 ms RTT. The navigation request was aborted on all 12 pages in both cases.
+These aborts also happen with plain Next Link, so they come from the browser or Next.js, not Fast Link. In the [100 ms RTT report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json) and its [confirmation run](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/confirmation.json), 799 of 800 dynamic navigation requests aborted after a successful response, including 199 of 200 for Next Link; no static request aborted. On 2026-11-20, Next Link's navigation request also aborted on 12 of 12 pages over a direct connection. Investigate aborts only when a Fast Link scenario's `routeAborts` diverge from the Next Link baseline at the same RTT.
 
-Chromium reports the abort after a successful response; whether Chromium or Next.js starts it hasn't been established.
-Destination commit still requires the destination content. Only the navigation request can deliver it, because a dynamic prefetch carries no page data.
-The one-request check can't tell whether a prefetch was used, because a dynamic navigation makes one request either way; `beforeAborts` records aborted prefetches.
+- Chromium reports each abort after a successful response; whether Chromium or Next.js starts it is unknown.
+- Destination commit still needs the navigation request, because a dynamic prefetch carries no page data.
+- The one-request check can't tell whether a prefetch was used; `beforeAborts` records aborted prefetches.
 
 Before each press, a delayed run also waits until the page has had no request in flight for 50 ms. On a delayed network, a prefetch response triggers the destination's client chunk request only after it arrives. Without this wait, pressing during that load times the chunk instead of the navigation.
 
@@ -158,6 +161,37 @@ Publish evidence only to support public performance claims. A published report i
 not a release prerequisite. Link the complete validated raw report and describe
 its source revision, environment, workload, sample counts, medians, ranges, and
 measurement limits. Keep the README summary manually maintained.
+
+### Published results
+
+The current reports measure source revision `2cb36651f31d048c0ff5ee50c2960c7717718346` with Next `16.5.0-canary.65` and `experimental.prepareNavigation`, on one Apple M4 Pro running macOS, in Playwright Chromium 147. Each run has five alternating batches of 5 samples per navigation scenario, so 25 samples per scenario. A second manual run of each workload is published as its confirmation run.
+
+| Workload   | Main report                                                                                                                                                          | Confirmation run                                                                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Localhost  | [`report.json`](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/local/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json)   | [`confirmation.json`](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/local/2cb36651f31d048c0ff5ee50c2960c7717718346/confirmation.json)   |
+| 100 ms RTT | [`report.json`](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json) | [`confirmation.json`](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/confirmation.json) |
+
+Press-to-commit medians from the main reports, in milliseconds, with minimum-to-maximum ranges:
+
+| Workload and route                        | Next Link           | `immediate`         | `release`           |
+| ----------------------------------------- | ------------------- | ------------------- | ------------------- |
+| Localhost, 85 ms hold, cold               | 93.6 (92.7-98.5)    | 6.3 (5.9-11.7)      | 89.7 (88.2-91.0)    |
+| 100 ms RTT, 100 ms hold, static cold      | 313.6 (310.4-325.1) | 211.1 (208.7-230.5) | 210.6 (207.7-232.6) |
+| 100 ms RTT, 100 ms hold, dynamic cold     | 463.8 (459.0-488.4) | 360.7 (358.0-382.4) | 361.0 (358.6-417.8) |
+| 100 ms RTT, 100 ms hold, dynamic prefetch | 462.8 (460.6-476.1) | 361.4 (359.1-409.1) | 361.5 (358.8-371.6) |
+| 100 ms RTT, 100 ms hold, static prefetch  | 105.0 (103.9-131.3) | 3.0 (2.8-4.1)       | 104.9 (103.9-130.3) |
+
+Median time saved against Next Link, across the main and confirmation runs:
+
+- Localhost, cold: `immediate` 87.3-88.2 ms, `release` 3.9-4.4 ms.
+- 100 ms RTT, static cold, dynamic cold, and dynamic prefetch: `immediate` 101.4-106.8 ms, `release` 101.3-107.6 ms.
+- 100 ms RTT, static prefetch: `immediate` 102.0-102.4 ms, `release` 0.1-0.4 ms.
+
+The tables show `FastLink`; `FastLinkRegion` medians are within 1 ms of them. Limits:
+
+- These are lab results, measured under heavy background load from other processes.
+- The holds are fixed lab inputs. Recorded press durations were 85.2-115.1 ms on localhost and 100.5-160.5 ms at 100 ms RTT. Real presses vary, so these are not typical-user gains.
+- The delay proxy models a warm keep-alive connection without bandwidth limits; see [Network navigation](#network-navigation).
 
 In immediate mode, navigation starts one press-to-release interval earlier. The
 historical workload's 85 ms hold is a configured input, not a typical-user gain
