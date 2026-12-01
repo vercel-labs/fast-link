@@ -247,8 +247,10 @@ describe('ownership', () => {
   );
 
   it.each(pairs)(
-    'keeps a managed %s anchor over a %s region',
-    (anchorMode, regionMode) => {
+    'keeps a managed %s anchor in another copy over a %s region',
+    async (anchorMode, regionMode) => {
+      vi.resetModules();
+      const other = await import('./index');
       const root = setup('<a href="/guide">Guide</a>');
       const anchor = find(root, 'a');
       const calls: Calls = [];
@@ -256,7 +258,7 @@ describe('ownership', () => {
         root,
         recording(regionMode, 'region', calls),
       );
-      const managed = createLinkInteraction(
+      const managed = other.createLinkInteraction(
         anchor,
         recording(anchorMode, 'anchor', calls),
       );
