@@ -6,7 +6,7 @@ import { parseDocument } from 'yaml';
 
 import { runCommand } from './process.mjs';
 
-// Checked in order: current revisions also export older names.
+// Checked in order: some revisions export more than one of these names.
 const FIXTURE_BINDINGS = [
   { coreExport: 'createLinkInteraction', file: null },
   { coreExport: 'createClickPreparation', file: 'click-preparation.tsx' },
