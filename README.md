@@ -155,34 +155,38 @@ version and changelog.
 
 ## How much faster
 
-Immediate mode navigates on press, so it saves the whole time the button is
-held, on every route.
+Both accelerated modes start the route request when the button is pressed. Next
+Link starts it at the click. So the time saved is roughly how long the button
+was held:
 
-Release mode still navigates at the click. It saves only the route work that
-finishes while the button is held, such as the route request. A route that's
-already prefetched or cached has nothing left to overlap, so it gains almost
-nothing. With `@fast-link/next`, release mode prepares only on a
+- Immediate mode saves the press duration on every route, because it also
+  navigates on press.
+- Release mode saves the press duration on routes that still need a network
+  trip. It navigates at the click, so a route that's already prefetched or
+  cached gains almost nothing.
+- A click with no measurable hold gains nothing in either mode.
+
+With `@fast-link/next`, release mode prepares only on a
 [supported Next runtime](./packages/next/README.md#requirements); elsewhere it
-gains nothing.
+gains nothing. Native mode doesn't change navigation timing.
 
-Native mode doesn't change navigation timing.
+One lab measurement, in Chromium with Next `16.5.0-canary.65`, a 100 ms added
+round trip, and a 100 ms mouse hold. Times are medians from press to
+destination render:
 
-Lab measurements: time saved from press to destination render, compared with
-Next Link, in Chromium with Next `16.5.0-canary.65` and a fixed mouse hold.
+| Route                   | Next Link | `immediate` | `release` |
+| ----------------------- | --------- | ----------- | --------- |
+| Not prefetched, static  | 314 ms    | 211 ms      | 211 ms    |
+| Not prefetched, dynamic | 464 ms    | 361 ms      | 361 ms    |
+| Prefetched, dynamic     | 463 ms    | 361 ms      | 362 ms    |
+| Prefetched, static      | 105 ms    | 3 ms        | 105 ms    |
 
-| Scenario                                                      | `immediate`      | `release`        |
-| ------------------------------------------------------------- | ---------------- | ---------------- |
-| Localhost, route not prefetched, 85 ms hold                   | About 87 ms      | About 4 ms       |
-| 100 ms added round trip, 100 ms hold, cold or dynamic route   | About 101-107 ms | About 101-108 ms |
-| 100 ms added round trip, 100 ms hold, prefetched static route | About 102 ms     | About 0 ms       |
-
-Real presses vary in length, so these aren't typical-user gains. Raw reports:
-[localhost](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/local/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json)
-and
-[100 ms round trip](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json).
-See [published results](docs/benchmarks.md#published-results) for the setup,
-sample counts, and ranges, and [How we benchmark](docs/benchmarks.md) for the
-method and its limits.
+Longer presses save more, up to the route's own request time in release mode.
+See the
+[raw report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json),
+[published results](docs/benchmarks.md#published-results) for the setup,
+localhost numbers, and ranges, and [How we benchmark](docs/benchmarks.md) for
+the method and its limits.
 
 ## Known limitations
 
