@@ -1,38 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { useClickPreparation, useLinkInteraction } from '@fast-link/react';
+import { useLinkInteraction } from '@fast-link/react';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 
-test('the built preparation and interaction hooks render on the server without DOM globals or ref attachment', () => {
+test('the built hook renders release and immediate roots on the server without DOM globals or ref attachment', () => {
   assert.equal(typeof window, 'undefined');
   assert.equal(typeof document, 'undefined');
-  const preparationRef = { current: null as HTMLDivElement | null };
-  const interactionRef = { current: null as HTMLAnchorElement | null };
+  const regionRef = { current: null as HTMLDivElement | null };
+  const linkRef = { current: null as HTMLAnchorElement | null };
   function Region() {
-    const preparation = useClickPreparation<never, HTMLDivElement>({
-      forwardedRef: preparationRef,
+    const region = useLinkInteraction<never, HTMLDivElement>({
+      mode: 'release',
+      forwardedRef: regionRef,
       prepare: () => {
         throw new Error('Server rendering must not prepare');
       },
     });
-    const interaction = useLinkInteraction<never, HTMLAnchorElement>({
+    const link = useLinkInteraction<never, HTMLAnchorElement>({
       mode: 'immediate',
-      forwardedRef: interactionRef,
+      forwardedRef: linkRef,
       navigate: () => {
         throw new Error('Server rendering must not navigate');
       },
     });
     return createElement(
       'div',
-      { ref: preparation.ref },
+      { ref: region.ref },
       createElement(
         'a',
         {
           href: '/first',
-          ref: interaction.ref,
-          onClickCapture: interaction.suppressClick,
+          ref: link.ref,
+          onClickCapture: link.suppressClick,
         },
         'First',
       ),
@@ -52,6 +53,6 @@ test('the built preparation and interaction hooks render on the server without D
   }
   assert.equal(html, '<div><a href="/first">First</a></div>');
   assert.deepEqual(logged, []);
-  assert.equal(preparationRef.current, null);
-  assert.equal(interactionRef.current, null);
+  assert.equal(regionRef.current, null);
+  assert.equal(linkRef.current, null);
 });

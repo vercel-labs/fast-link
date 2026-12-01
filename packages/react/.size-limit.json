@@ -1,12 +1,5 @@
 [
   {
-    "name": "useClickPreparation",
-    "path": "src/index.ts",
-    "import": "{ useClickPreparation }",
-    "ignore": ["react"],
-    "limit": "2 kB"
-  },
-  {
     "name": "useLinkInteraction",
     "path": "src/index.ts",
     "import": "{ useLinkInteraction }",

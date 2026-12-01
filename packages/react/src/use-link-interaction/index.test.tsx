@@ -2,21 +2,28 @@
  * Tests the link interaction hook through rendered components: mode switches on
  * one root, committed options, ref lifetime, detached activation, and React
  * event prevention. Core owns gesture, ownership, and suppression cases.
- * Shared root lifetime cases live with useClickPreparation.
  */
 
 import type { LinkInteractionOptions, LinkMode } from '@fast-link/core';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
+import * as React from 'react';
 import {
   createRef,
   StrictMode,
   useCallback,
   useState,
+  type ComponentType,
   type MouseEvent,
+  type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useLinkInteraction, type LinkInteractionBinding } from './index';
+
+// React 19.0, the minimum supported version, does not export Activity.
+const { Activity } = React as {
+  Activity?: ComponentType<{ mode: 'visible' | 'hidden'; children: ReactNode }>;
+};
 
 /** Presses, then runs the release preparation task that follows the press. */
 function press(element: Element): void {
@@ -408,30 +415,230 @@ it('leaves the click native after an immediate press while the ref is detached',
   expect(click(anchor)).toBe(false);
 });
 
-it('rejects a release click consumed after its guard removes the root', () => {
-  const calls: string[] = [];
-  function Link() {
-    const [visible, setVisible] = useState(true);
-    const binding = useLinkInteraction(recording('release', calls));
-    return visible ? (
+it.each(['before-match', 'after-match'] as const)(
+  'rejects a release click when its guard removes only the root %s and cleans up its listeners',
+  async (timing) => {
+    const prepare = vi.fn(() => 'prepared');
+    const accepted = vi.fn();
+    function Link() {
+      const [visible, setVisible] = useState(true);
+      const binding = useLinkInteraction({ mode: 'release', prepare });
+      return visible ? (
+        <a
+          href="/guide"
+          ref={binding.ref}
+          onClick={(event) => {
+            const candidate =
+              timing === 'after-match'
+                ? binding.matchClick(event.nativeEvent)
+                : null;
+            flushSync(() => setVisible(false));
+            const activation = (
+              candidate ?? binding.matchClick(event.nativeEvent)
+            )?.consume();
+            if (activation) accepted(activation);
+            event.preventDefault();
+          }}
+        >
+          Guide
+        </a>
+      ) : null;
+    }
+    const { getByRole } = render(<Link />);
+    const anchor = getByRole('link');
+    press(anchor);
+    fireEvent.click(anchor, { detail: 1 });
+    expect(anchor.isConnected).toBe(false);
+    expect(accepted).not.toHaveBeenCalled();
+    // The detached ref destroys the controller in a microtask.
+    await Promise.resolve();
+    press(anchor);
+    expect(prepare).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('keeps release preparation across committed updates and cleans up replaced roots and refs', () => {
+  const prepare = vi.fn(() => 'request');
+  const accepted = vi.fn();
+  const cleanup = vi.fn();
+  const forwardedRef = vi.fn(() => cleanup);
+  function Region({
+    label,
+    section = false,
+  }: {
+    label: string;
+    section?: boolean;
+  }) {
+    const binding = useLinkInteraction({
+      mode: 'release',
+      prepare,
+      forwardedRef,
+    });
+    const props = {
+      ref: binding.ref,
+      onClick: (event: MouseEvent) => {
+        const activation = binding.matchClick(event.nativeEvent);
+        event.preventDefault();
+        const result = activation?.consume();
+        if (result) accepted(result.prepared);
+      },
+    };
+    return section ? (
+      <section {...props}>
+        <a href="/guide">{label}</a>
+      </section>
+    ) : (
+      <div {...props}>
+        <a href="/guide">{label}</a>
+      </div>
+    );
+  }
+  const { getByRole, rerender, unmount } = render(
+    <StrictMode>
+      <Region label="First" />
+    </StrictMode>,
+  );
+  press(getByRole('link'));
+  rerender(
+    <StrictMode>
+      <Region label="Updated" />
+    </StrictMode>,
+  );
+  fireEvent.click(getByRole('link'), { detail: 1 });
+  expect(accepted).toHaveBeenCalledExactlyOnceWith('request');
+
+  const oldAnchor = getByRole('link');
+  press(oldAnchor);
+  rerender(
+    <StrictMode>
+      <Region label="Replaced" section />
+    </StrictMode>,
+  );
+  fireEvent.click(getByRole('link'), { detail: 1 });
+  expect(accepted).toHaveBeenCalledTimes(1);
+
+  const newAnchor = getByRole('link');
+  press(oldAnchor);
+  expect(prepare).toHaveBeenCalledTimes(2);
+  press(newAnchor);
+  expect(prepare).toHaveBeenCalledTimes(3);
+  unmount();
+  press(newAnchor);
+  expect(prepare).toHaveBeenCalledTimes(3);
+  expect(cleanup).toHaveBeenCalledTimes(forwardedRef.mock.calls.length);
+});
+
+it('attaches the previous caller ref to a replacement element until the commit publishes the new ref', () => {
+  const observed: string[] = [];
+  const firstRef = vi.fn();
+  const secondRef = (root: HTMLElement | null) => {
+    const anchor = root?.querySelector('a');
+    if (anchor) press(anchor);
+  };
+  function Region({
+    label,
+    callerRef,
+    section = false,
+  }: {
+    label: string;
+    callerRef: (root: HTMLElement | null) => void;
+    section?: boolean;
+  }) {
+    const binding = useLinkInteraction({
+      mode: 'release',
+      prepare: () => {
+        observed.push(label);
+        return label;
+      },
+      forwardedRef: callerRef,
+    });
+    const Root = section ? 'section' : 'div';
+    return (
+      <Root ref={binding.ref}>
+        <a href="/guide">Guide</a>
+      </Root>
+    );
+  }
+  const { rerender } = render(<Region label="first" callerRef={firstRef} />);
+  rerender(<Region label="second" callerRef={secondRef} section />);
+
+  // The replacement attaches before the commit's update replaces the caller ref.
+  expect(
+    firstRef.mock.calls.map(([element]) => element?.tagName ?? null),
+  ).toEqual(['DIV', null, 'SECTION', null]);
+  expect(observed).toEqual(['second']);
+});
+
+it.skipIf(!Activity)(
+  'destroys the controller while hidden by Activity and re-creates it when shown',
+  () => {
+    const Boundary = Activity;
+    if (!Boundary) return; // Narrows the type; skipIf already skips.
+    const prepare = vi.fn(() => 'prepared');
+    function Link() {
+      const binding = useLinkInteraction({ mode: 'release', prepare });
+      return (
+        <a href="/guide" ref={binding.ref}>
+          Guide
+        </a>
+      );
+    }
+    const { getByRole, rerender } = render(
+      <Boundary mode="visible">
+        <Link />
+      </Boundary>,
+    );
+    const anchor = getByRole('link');
+    rerender(
+      <Boundary mode="hidden">
+        <Link />
+      </Boundary>,
+    );
+    press(anchor);
+    expect(prepare).not.toHaveBeenCalled();
+
+    rerender(
+      <Boundary mode="visible">
+        <Link />
+      </Boundary>,
+    );
+    press(anchor);
+    expect(prepare).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('keeps a release gesture when a renderer reattaches its ref to the same anchor', () => {
+  const accepted = vi.fn();
+  function Renderer({ href }: { href: string }) {
+    const binding = useLinkInteraction({
+      mode: 'release',
+      prepare: () => 'prepared',
+    });
+    const ref = useCallback(
+      (element: HTMLAnchorElement | null) => binding.ref(element),
+      [binding.ref, href],
+    );
+    return (
       <a
-        href="/guide"
-        ref={binding.ref}
+        href={href}
+        ref={ref}
         onClick={(event) => {
           const candidate = binding.matchClick(event.nativeEvent);
-          flushSync(() => setVisible(false));
-          if (candidate?.consume()) calls.push('accept');
+          event.preventDefault();
+          const activation = candidate?.consume();
+          if (activation) accepted(activation.intent.href, activation.prepared);
         }}
       >
         Guide
       </a>
-    ) : null;
+    );
   }
-  const { getByRole } = render(<Link />);
+  const { getByRole, rerender } = render(<Renderer href="/first" />);
   const anchor = getByRole('link');
-
   press(anchor);
-  click(anchor);
-  expect(anchor.isConnected).toBe(false);
-  expect(calls).toEqual(['prepare:/guide']);
+  rerender(<Renderer href="/second" />);
+  expect(getByRole('link')).toBe(anchor);
+  fireEvent.click(anchor, { detail: 1 });
+  // The changed href keeps the gesture but drops preparation for another destination.
+  expect(accepted).toHaveBeenCalledExactlyOnceWith('/second', null);
 });

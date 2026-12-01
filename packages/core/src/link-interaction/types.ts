@@ -1,5 +1,5 @@
 import type { FastLinkIntent } from '../interaction';
-import type { PreparedClick } from '../preparation/gesture';
+import type { PreparedClick } from './click-gesture';
 
 /** How a link interaction controller handles eligible primary mouse input. */
 export type LinkMode = 'release' | 'immediate' | 'native';
