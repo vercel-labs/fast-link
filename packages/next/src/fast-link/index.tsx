@@ -13,10 +13,10 @@ import {
 } from 'react';
 
 import { getLinkDestination } from '../link-destination';
-import { navigate, type PreparedNavigation } from '../navigation';
+import type { PreparedNavigation } from '../navigation';
 import type { NavigationOptions } from '../navigation-policy';
 import {
-  runNavigationGuard,
+  acceptReleaseClick,
   useNavigationInteraction,
   type CommittedNavigation,
 } from '../use-navigation-interaction';
@@ -118,18 +118,8 @@ function createLinkHandlers(
       const candidate = active;
       active = null;
       try {
-        if (!runNavigationGuard(committed.current.onNavigate)) {
-          event.preventDefault();
-          return;
-        }
-        const activation = candidate?.consume();
-        if (!activation) return;
-        event.preventDefault();
-        navigate(
-          committed.current.routing,
-          activation.intent,
-          activation.prepared,
-        );
+        // Next prevented the click before onNavigate, and a throw ends its navigation.
+        acceptReleaseClick(committed, candidate, event);
       } finally {
         candidate?.discard();
       }

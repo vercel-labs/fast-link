@@ -10,9 +10,9 @@ import {
   type RefObject,
 } from 'react';
 
-import { navigate, type PreparedNavigation, type Routing } from '../navigation';
+import type { PreparedNavigation, Routing } from '../navigation';
 import {
-  runNavigationGuard,
+  acceptReleaseClick,
   useNavigationInteraction,
   type NavigationGuard,
 } from '../use-navigation-interaction';
@@ -68,17 +68,7 @@ function acceptCapturedClick<T extends HTMLElement>(
     committed.current.onClickCapture?.(event);
     if (!candidate || event.defaultPrevented) return;
     // Like Next Link, a canceled or throwing guard leaves the click prevented.
-    let shouldNavigate = false;
-    try {
-      shouldNavigate = runNavigationGuard(committed.current.onNavigate);
-    } finally {
-      if (!shouldNavigate) event.preventDefault();
-    }
-    if (!shouldNavigate) return;
-    const activation = candidate.consume();
-    if (!activation) return;
-    event.preventDefault();
-    navigate(committed.current.routing, activation.intent, activation.prepared);
+    acceptReleaseClick(committed, candidate, event);
   } finally {
     candidate?.discard();
   }
