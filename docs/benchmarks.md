@@ -155,7 +155,8 @@ Before each press, a delayed run also waits until the page has had no request in
 
 Run benchmarks when changing workloads or making performance claims. Measurements
 are manual; correctness, packaging, and release CI continue independently.
-There are no timing budgets, confirmation reruns, calibration, or overrides.
+The benchmark scripts have no timing budgets, built-in confirmation reruns,
+calibration, or overrides.
 
 Publish evidence only to support public performance claims. A published report is
 not a release prerequisite. Link the complete validated raw report and describe
@@ -193,13 +194,9 @@ The tables show `FastLink`; `FastLinkRegion` medians are within 1 ms of them. Li
 - The holds are fixed lab inputs. Recorded press durations were 85.2-115.1 ms on localhost and 100.5-160.5 ms at 100 ms RTT. Real presses vary, so these are not typical-user gains.
 - The delay proxy models a warm keep-alive connection without bandwidth limits; see [Network navigation](#network-navigation).
 
-In immediate mode, navigation starts one press-to-release interval earlier. The
-historical workload's 85 ms hold is a configured input, not a typical-user gain
-or a speedup multiplier.
-The [historical raw report](https://github.com/vercel-labs/fast-link/blob/fd4e030beb2f62dbf785b1066b564bccec43bcf0/local/fe6fd78dfb572725fccd5b37f555f61b536dda95/report.json)
-records revision `fe6fd78dfb572725fccd5b37f555f61b536dda95` on a single Apple M4 Pro
-running macOS, with five alternating batches. Existing historical reports remain
-available at their original links.
+An earlier [historical raw report](https://github.com/vercel-labs/fast-link/blob/fd4e030beb2f62dbf785b1066b564bccec43bcf0/local/fe6fd78dfb572725fccd5b37f555f61b536dda95/report.json)
+measured press-time navigation at revision
+`fe6fd78dfb572725fccd5b37f555f61b536dda95`, before modes existed.
 
 ## Change the benchmark code
 

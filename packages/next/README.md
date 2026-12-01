@@ -24,11 +24,11 @@ or a later 16.5.0 prerelease, and React 19 (`>=19 <20`).
 Requires the Next.js App Router.
 
 Release mode prepares on press only when the router provides
-`experimental_prepare` (Next `16.5.0-canary.42` or later) and `next.config`
+`experimental_prepare` (from Next `16.5.0-canary.42`) and `next.config`
 sets `experimental: { prepareNavigation: true }`. Fast Link detects the API at
 runtime. Without it, or if preparation throws, release mode routes at the
-accepted click, with no speed gain. Preparation is experimental. Preparation
-is tested with Next `16.5.0-canary.65`.
+accepted click, with no speed gain. Preparation is experimental and tested
+with Next `16.5.0-canary.65`.
 
 ### Soft-navigation reporting in Chrome
 
@@ -268,9 +268,6 @@ Native behavior remains for:
 
 See core's [eligibility rules](https://github.com/vercel-labs/fast-link/tree/main/packages/core#know-which-interactions-fast-link-accepts).
 Use `mode="native"` to keep normal link behavior.
-
-`as` and `legacyBehavior` are not supported props. Custom renderers must expose
-an anchor ref and supply `href`.
 
 ### Pending state
 

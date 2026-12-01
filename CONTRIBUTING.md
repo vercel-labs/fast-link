@@ -86,7 +86,8 @@ the pinned Next version:
   `pnpm install`.
 - Once Next's canary line moves past 16.5.0, update or drop the canary clause of
   the `packages/next` peer range.
-- Update "Preparation is tested with Next ..." in `packages/next/README.md`.
+- Update "Preparation is experimental and tested with Next ..." in
+  `packages/next/README.md`.
 - Run `pnpm probe:soft-navigation --output FILE` with local Chrome. Update
   [soft-navigation reporting in Chrome](packages/next/README.md#soft-navigation-reporting-in-chrome),
   including its tested Next version, when the result or versions change.

@@ -214,7 +214,7 @@ Release mode keeps release-time cancellation and has no follow-up click to
 suppress. Its main tradeoff is the [smaller speed gain](#how-much-faster).
 Also:
 
-- Preparation needs Next `16.5.0-canary.42` or later with
+- Preparation needs Next `16.5.0-canary.42` or a later 16.5.0 prerelease with
   `experimental.prepareNavigation`. Without it, release mode routes at the
   click and gains nothing. See the
   [requirements](./packages/next/README.md#requirements).

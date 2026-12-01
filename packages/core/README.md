@@ -184,7 +184,7 @@ bundled copies of core, navigate once.
 | `createLinkInteraction`          | Function | Handle a root in immediate, release, or native mode    |
 | `runFastNavigation`              | Function | Apply a router or document navigation decision         |
 | `validateFastNavigationDecision` | Function | Check a policy result without navigating               |
-| `LinkMode`                       | Type     | `'immediate' \| 'release' \| 'native'`                 |
+| `LinkMode`                       | Type     | `'release' \| 'immediate' \| 'native'`                 |
 | `LinkInteractionController`      | Type     | Update, match or suppress clicks, or destroy           |
 | `LinkInteractionOptions`         | Type     | Configure the mode and its callbacks                   |
 | `PreparedClick`                  | Type     | Consume or discard one matched click                   |
