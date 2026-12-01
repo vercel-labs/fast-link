@@ -18,7 +18,6 @@ Every entry point accepts `mode`: `release`, `immediate` (default), or
 `native`. Keep the default only when the interaction is safe to commit on press;
 otherwise select `mode="release"`, which keeps release-time cancellation, or
 `mode="native"`.
-`mode` replaces `enabled`: migrate `enabled={false}` to `mode="native"`.
 Omitting `mode` keeps the press-time navigation of earlier versions.
 
 Don't present release mode as faster than Next Link. Preparation after press

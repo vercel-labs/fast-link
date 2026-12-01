@@ -41,8 +41,7 @@ Options are copied. Use `controller.update(allOptions)` to replace
 configuration, including the mode, while preserving a pending follow-up click.
 Mutating the original options object does not update the controller.
 
-`createFastLink` was removed in 0.1.0. Replace it with immediate mode as above,
-and `enabled: false` with `{ mode: 'native' }`.
+`createFastLink` was removed in 0.1.0. Replace it with immediate mode as above.
 
 Use the public controller for eligibility, event ownership, cleanup, and
 suppression; avoid parallel pointer/click listeners.

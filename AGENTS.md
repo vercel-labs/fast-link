@@ -49,8 +49,8 @@ A single script unrelated to existing groups may stay directly under `scripts/`.
   `useFastLink` accept during click capture. Preparation and navigation share
   one routing owner in `packages/next/src/navigation`.
 - `createFastLink` and React `useFastLink` were removed in 0.1.0. Do not
-  restore them, `enabled` on Next entry points, `as`, `legacyBehavior`, or
-  optional-href and non-anchor custom hooks.
+  restore them, `as`, `legacyBehavior`, or optional-href and non-anchor custom
+  hooks.
 - Core accepts only primary mouse pointerdown. Touch and pen remain native
   because gesture intent is unknown when contact begins.
 - Core prevents only the pointer-generated click that follows a press accepted
