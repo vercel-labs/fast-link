@@ -8,7 +8,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { pointerDown, router, captureErrors } from '../testing';
+import { pointerDown, router, captureErrors, trackListeners } from '../testing';
 import { FastLink } from './index';
 
 describe('FastLink', () => {
@@ -90,8 +90,16 @@ describe('FastLink', () => {
     );
 
     const anchor = getByRole('link');
-    pointerDown(anchor);
-    const click = fireEvent.click(anchor, { detail: 1 });
+    const listeners = trackListeners();
+    let click: boolean;
+    try {
+      pointerDown(anchor);
+      click = fireEvent.click(anchor, { detail: 1 });
+      // The canceled click discards preparation and its cancellation listeners.
+      expect(listeners.live()).toEqual([]);
+    } finally {
+      listeners.restore();
+    }
 
     expect(order).toEqual(['onNavigate']);
     expect(router.push).not.toHaveBeenCalled();

@@ -50,6 +50,13 @@ it.each(['onClickCapture', 'onNavigate'] as const)(
       />,
     );
     const anchor = getByRole('link');
+    let isPreventedAtCapture: boolean | null = null;
+    // Runs after React's capture handlers and before the Link mock's onClick,
+    // which would otherwise prevent the click itself.
+    const observe = (event: Event) => {
+      isPreventedAtCapture = event.defaultPrevented;
+    };
+    anchor.addEventListener('click', observe);
     const listeners = trackListeners();
     try {
       pointerDown(anchor);
@@ -58,7 +65,10 @@ it.each(['onClickCapture', 'onNavigate'] as const)(
       expect(listeners.live()).toEqual([]);
     } finally {
       listeners.restore();
+      anchor.removeEventListener('click', observe);
     }
+    // Like Next Link, a canceled guard leaves the click prevented.
+    expect(isPreventedAtCapture).toBe(true);
     expect(policy).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
