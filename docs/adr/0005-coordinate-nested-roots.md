@@ -5,16 +5,14 @@ Event deduplication alone would let the region take an interaction before the
 anchor can apply its own routing options. Core registers anchor ownership so
 managed links inside a region retain per-link options, cancellation, and policy.
 
-- A live anchor controller takes priority over every containing root, even
-  when disabled or native. A region cannot turn early navigation back on for a
-  disabled or native managed link.
+- A live anchor controller takes priority over every containing root,
+  including in native mode. A region cannot turn early navigation back on for
+  a native managed link.
 - Core shares ownership counts across bundled copies in a `WeakMap`. Ownership
   ends when the last controller for that anchor is destroyed, without keeping
   removed anchors alive.
-- Nested preparation-only regions retain capture ordering from the outside
-  in. Anchor priority does not make the innermost region win. Link
-  interaction regions use the closest region instead; see
-  [ADR 0008](./0008-use-closest-region-for-ordinary-links.md).
+- Nested regions don't follow capture order. An ordinary link belongs to its
+  closest region; see [ADR 0008](./0008-use-closest-region-for-ordinary-links.md).
 
 Core also marks accepted events with a shared symbol so separately bundled
 copies can recognize a handled press. A shared `WeakSet` deduplicates events
@@ -33,13 +31,13 @@ owns the keys, types, and initialization. Bundled copies in the same JavaScript
 realm share one registry on `globalThis`, under
 `Symbol.for('@fast-link/core/coordination')`, with five weak collections:
 
-| Field                | Meaning                                                                             |
-| -------------------- | ----------------------------------------------------------------------------------- |
-| `anchorOwners`       | Number of live controllers for each managed anchor, including disabled controllers. |
-| `pendingClickOwners` | Callback that consumes an anchor's pending follow-up click.                         |
-| `suppressedClicks`   | Click events already consumed during capture.                                       |
-| `handledEvents`      | Accepted presses, including non-extensible events.                                  |
-| `regionOwners`       | Number of live link interaction controllers for each containing root, in any mode.  |
+| Field                | Meaning                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `anchorOwners`       | Number of live controllers for each managed anchor, in any mode, including disabled controllers from earlier versions. |
+| `pendingClickOwners` | Callback that consumes an anchor's pending follow-up click.                                                            |
+| `suppressedClicks`   | Click events already consumed during capture.                                                                          |
+| `handledEvents`      | Accepted presses, including non-extensible events.                                                                     |
+| `regionOwners`       | Number of live link interaction controllers for each containing root, in any mode.                                     |
 
 Core also attempts to set `Symbol.for('@fast-link/core/handled-event')` to
 `true` on accepted events. The shared `handledEvents` collection covers events
@@ -70,7 +68,8 @@ Core copies older than 0.1.0 don't register regions, so they keep outside-in
 precedence, and a native inner region doesn't block an older outer region.
 
 Controllers own registration and cleanup; weak collections do not keep anchors
-or events alive. The [preparation tests](../../packages/core/src/preparation/index.test.ts) and
-[link interaction tests](../../packages/core/src/link-interaction/index.test.ts)
-cover independently loaded copies, an earlier registry, disabled and native
-anchors, click suppression, and ownership cleanup through controller behavior.
+or events alive. The [link interaction tests](../../packages/core/src/link-interaction/index.test.ts)
+and [click gesture tests](../../packages/core/src/link-interaction/click-gesture.test.ts)
+cover independently loaded copies, an earlier registry, native anchors,
+non-extensible events, click suppression, and ownership cleanup through
+controller behavior.

@@ -6,11 +6,10 @@
   interaction controller in `release`, `immediate`, or `native` mode. Changing
   the mode keeps the element, the controller, and any follow-up click
   suppression. `suppressClick` also prevents the React event.
-- Add `useClickPreparation` to bind core click preparation, with its `enabled`
-  option. Release preparation runs in the task after press, as in core.
-- Both hooks keep pending work across same-element reattachment, leave presses
-  native and reject activation while detached, and destroy the controller when
-  the element is replaced or unmounts.
+  Release preparation runs in the task after press, as in core.
+- The hook keeps pending work across same-element reattachment, leaves presses
+  native and rejects activation while detached, and destroys the controller
+  when the element is replaced or unmounts.
 - Remove `useFastLink`. Migrate to
   `useLinkInteraction({ mode: 'immediate', navigate, forwardedRef })`:
   - Attach `binding.ref` and pass `binding.suppressClick` as `onClickCapture`.

@@ -4,10 +4,8 @@
 anchor or navigation region. Use it when an application or framework adapter
 needs its own routing policy.
 
-| Hook                  | Binds                                                                         |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `useLinkInteraction`  | `createLinkInteraction` in `release`, `immediate`, or `native` mode           |
-| `useClickPreparation` | `createClickPreparation`: prepare after press, navigate on the accepted click |
+Its hook, `useLinkInteraction`, binds `createLinkInteraction` in `release`,
+`immediate`, or `native` mode.
 
 For Next.js App Router applications, use
 [`@fast-link/next`](https://github.com/vercel-labs/fast-link/tree/main/packages/next)
@@ -93,7 +91,7 @@ scope.
 ```tsx
 'use client';
 
-import { useClickPreparation } from '@fast-link/react';
+import { useLinkInteraction } from '@fast-link/react';
 import type { ReactNode } from 'react';
 
 export function AppRegion({
@@ -103,7 +101,10 @@ export function AppRegion({
   children: ReactNode;
   route: (url: URL) => void;
 }) {
-  const binding = useClickPreparation({ prepare: () => null });
+  const binding = useLinkInteraction<null, HTMLDivElement>({
+    mode: 'release',
+    prepare: () => null,
+  });
   return (
     <div
       ref={binding.ref}
@@ -147,7 +148,9 @@ interface LinkInteractionBinding<P, T extends HTMLElement = HTMLElement> {
 
 Pass the [core options](https://github.com/vercel-labs/fast-link/tree/main/packages/core#createlinkinteraction)
 for the selected mode on each render, plus an optional `forwardedRef`. The
-returned object and its handlers are stable.
+returned object and its handlers are stable. See the core
+[release mode contract](https://github.com/vercel-labs/fast-link/tree/main/packages/core#release-mode)
+for matching, cancellation, and preparation errors.
 
 | Handler                | Behavior                                                                                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -166,33 +169,18 @@ ancestor's `onClickCapture` whenever the React root container contains the
 immediate root. If the source link is still mounted at release, the click then
 also performs a document navigation.
 
-## `useClickPreparation` reference
-
-`useClickPreparation<P, T>(options)` accepts `enabled`, `prepare(intent)`, and an
-optional `forwardedRef`. It returns stable `{ ref, matchClick, discard }`
-handlers.
-
-Attach `ref` to the root and pass `event.nativeEvent` to `matchClick` before
-synchronous guards. Call the candidate's `consume()` after acceptance, or
-`discard()` on cancellation, errors, or a native framework path. Finalize every
-candidate during the same click dispatch. See the
-[core contract](https://github.com/vercel-labs/fast-link/tree/main/packages/core#createclickpreparation)
-for eligibility, matching, cancellation, and preparation errors.
-
 ## Understand the hook lifecycle
 
-`useLinkInteraction` and `useClickPreparation` share this lifecycle:
+`useLinkInteraction` follows this lifecycle:
 
 - Attaching the ref creates a controller.
 - Committed options replace the controller's copied options before a caller
   ref changed in the same commit is replaced, so input dispatched by the new
   caller ref uses the new options.
-- In `useLinkInteraction`, changing the mode keeps the element and the
-  controller. Leaving release mode discards a held press without navigating.
-  Follow-up click suppression survives mode, option, `href`, and same-element
-  ref changes.
-- In `useClickPreparation`, valid preparation survives updates; `enabled: false`
-  discards the gesture.
+- Changing the mode keeps the element and the controller. Leaving release mode
+  discards a held press without navigating. Follow-up click suppression
+  survives mode, option, `href`, and same-element ref changes.
+- Valid release preparation survives same-mode updates.
 - Reattaching the same element within one React commit keeps pending work.
 - While the ref is detached, the controller ignores presses and rejects
   activation:
