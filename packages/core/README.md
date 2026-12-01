@@ -1,8 +1,8 @@
 # ▲ @fast-link/core
 
 `@fast-link/core` starts work for eligible same-origin link navigation on a
-primary mouse press. It can start preparing right after press and navigate on
-the accepted click, or navigate on press. Use it with plain DOM elements or as
+primary mouse press. It can navigate on press, or start preparing right after
+press and navigate on the accepted click. Use it with plain DOM elements or as
 the interaction layer for a framework adapter.
 
 For Next.js App Router applications, use
@@ -37,8 +37,8 @@ mouse input in an explicit mode:
 
 | Mode        | Behavior                                                              |
 | ----------- | --------------------------------------------------------------------- |
-| `release`   | Prepare after press; the adapter navigates on the accepted click.     |
 | `immediate` | Navigate on press, before release. Releasing away cannot cancel it.   |
+| `release`   | Prepare after press; the adapter navigates on the accepted click.     |
 | `native`    | Leave new interactions to ordinary link behavior. Needs no callbacks. |
 
 ```ts
@@ -90,7 +90,7 @@ const fastLink = createLinkInteraction(root, {
 });
 ```
 
-Primary mouse navigation now starts on `pointerdown`, and core prevents the
+Primary mouse navigation starts on `pointerdown`, and core prevents the
 follow-up click. Call `fastLink.destroy()` when the root leaves the document.
 To use a client router, call it from `navigate`. Core validates the link before
 it calls `navigate`; the caller remains responsible for history, scroll, route
@@ -181,10 +181,10 @@ bundled copies of core, navigate once.
 
 | Export                           | Kind     | Purpose                                                |
 | -------------------------------- | -------- | ------------------------------------------------------ |
-| `createLinkInteraction`          | Function | Handle a root in release, immediate, or native mode    |
+| `createLinkInteraction`          | Function | Handle a root in immediate, release, or native mode    |
 | `runFastNavigation`              | Function | Apply a router or document navigation decision         |
 | `validateFastNavigationDecision` | Function | Check a policy result without navigating               |
-| `LinkMode`                       | Type     | `'release' \| 'immediate' \| 'native'`                 |
+| `LinkMode`                       | Type     | `'immediate' \| 'release' \| 'native'`                 |
 | `LinkInteractionController`      | Type     | Update, match or suppress clicks, or destroy           |
 | `LinkInteractionOptions`         | Type     | Configure the mode and its callbacks                   |
 | `PreparedClick`                  | Type     | Consume or discard one matched click                   |
@@ -356,10 +356,6 @@ Ready
 
 If `beforeNavigate` returns `false` or throws, navigation does not run and the
 follow-up click remains suppressed.
-
-Next's `onNavigate` receives a cancellable event. The navigation runner's
-`observe` callback receives a frozen decision after policy selection. Navigation
-is still attempted if `observe` throws.
 
 Clicks with `detail: 0`, including keyboard activation, remain native even after
 a pointer interaction whose click was lost. If the follow-up never arrives,
