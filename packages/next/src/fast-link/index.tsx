@@ -118,7 +118,9 @@ function createLinkHandlers(
       const candidate = active;
       active = null;
       try {
-        // Next prevented the click before onNavigate, and a throw ends its navigation.
+        // event is Next's navigate event. Next already prevented the click, and a
+        // throwing guard ends Next's navigation, so preventing here on a throw
+        // changes nothing.
         acceptReleaseClick(committed, candidate, event);
       } finally {
         candidate?.discard();

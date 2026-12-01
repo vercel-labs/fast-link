@@ -81,7 +81,9 @@ export function runNavigationGuard(
  * Accepts a release click after the entry point's own guards: runs
  * `onNavigate`, consumes the candidate, then prevents `event` and navigates
  * with routing read after the guard. A canceled or throwing guard also prevents
- * `event`. The caller matches the candidate and discards it afterward.
+ * `event`. A missing or rejected candidate leaves `event` unprevented, so the
+ * click stays native or Next Link navigates. The caller matches the candidate
+ * and discards it afterward.
  */
 export function acceptReleaseClick(
   committed: RefObject<CommittedNavigation>,
@@ -94,6 +96,7 @@ export function acceptReleaseClick(
   } finally {
     if (!shouldNavigate) event.preventDefault();
   }
+  // The short-circuit keeps a canceled click from consuming its candidate.
   const activation = shouldNavigate && candidate?.consume();
   if (!activation) return;
   event.preventDefault();
