@@ -27,8 +27,8 @@ export type {
 /**
  * Handles eligible primary mouse input on one root in the selected mode:
  *
- * - `release` prepares in the task after press; the adapter accepts the
- *   matching click.
+ * - `release` prepares in the task after press. The caller accepts the
+ *   matching click through `matchClick`.
  * - `immediate` navigates on press and suppresses the follow-up click.
  * - `native` leaves new interactions to ordinary link behavior.
  *
@@ -36,11 +36,11 @@ export type {
  * closest root containing the link owns it, including a native root. The root
  * registers at creation; call `destroy()` when it detaches.
  *
- * @param isActive Reports whether the root is still attached for its owner.
- *   While it returns `false`, a press stays native and arms no suppression;
- *   suppression armed earlier still applies. A guard that deactivates the root
- *   cancels immediate navigation but keeps its click suppressed, and release
- *   `matchClick` and `consume()` return `null`. Defaults to always active.
+ * @param isActive Reports whether the root is still attached. Defaults to
+ *   always active. While it returns `false`:
+ *   - Presses stay native and arm no suppression; earlier suppression still applies.
+ *   - A running `beforeNavigate` cancels navigation; its click stays suppressed.
+ *   - `matchClick` and `consume()` return `null`.
  */
 export function createLinkInteraction<P>(
   root: HTMLElement,
@@ -71,11 +71,9 @@ export function createLinkInteraction<P>(
   }
 
   /**
-   * Immediate mode: arm suppression before user code, run the guard, then
-   * navigate with inputs that are still current. New root input, a mode
-   * change, destruction, deactivation, or lost ownership cancels; same-mode
-   * option and href changes apply. Guard and navigation errors propagate;
-   * suppression stays armed after every outcome.
+   * Arms suppression before user code, then navigates only if the press is
+   * still current: new root input, a mode change, destruction, deactivation,
+   * or lost ownership cancels. Same-mode option and href changes apply.
    */
   function navigateOnPress(
     event: PointerEvent,
@@ -85,7 +83,6 @@ export function createLinkInteraction<P>(
     followup = armFollowupClick(root, intent.anchor);
     const attempt = inputVersion;
     if (pressOptions.beforeNavigate?.(intent) === false) return;
-    // Destruction and mode changes also advance inputVersion.
     const current = selected;
     if (inputVersion !== attempt || current.mode !== 'immediate') return;
     if (!isActive() || !isInteractionOwner(root, intent.anchor)) return;
@@ -93,7 +90,7 @@ export function createLinkInteraction<P>(
     if (currentIntent) current.options.navigate(currentIntent);
   }
 
-  // A new root press settles earlier suppression and invalidates a running guard in every mode.
+  // Runs on every root press, in every mode, and on destroy.
   function finishPreviousInput(): void {
     inputVersion++;
     followup?.settle();

@@ -40,7 +40,8 @@ export type Routing = Omit<NavigationOptions, 'mode'> & {
 /**
  * Starts router preparation for a press when Next supports it and the current
  * policy selects router navigation. Returns `null` otherwise. Policy and
- * provider errors propagate; core treats them as missing preparation.
+ * `experimental_prepare` errors propagate; core ignores them, and the click
+ * navigates without preparation.
  */
 export function prepareNavigation(
   routing: Routing,
@@ -63,8 +64,7 @@ export function prepareNavigation(
 /**
  * Navigates an accepted intent with the current policy and commit options.
  * Reuses `prepared` only when it belongs to the current router and destination.
- * Follows the `runFastNavigation` failure order and never retries a failed
- * router or prepared commit.
+ * Follows the `runFastNavigation` failure order.
  */
 export function navigate(
   routing: Routing,

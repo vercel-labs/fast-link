@@ -31,18 +31,15 @@ export type UseFastLinkOptions = Pick<
   };
 
 /**
- * Returns stable ref and click-capture bindings for a custom renderer's anchor
- * in the selected `mode`. Spread both after the renderer's other props.
+ * Returns stable `ref` and `onClickCapture` bindings for a custom renderer's
+ * anchor in the selected `mode`. Spread both after the renderer's other props.
  *
  * - `release` prepares right after press and accepts during click capture,
  *   after the supplied `onClickCapture` and `onNavigate`. Later child handlers
- *   cannot veto it. Use `FastLink` when the renderer's own click and
- *   navigation guards must run first.
- * - If a guard changes the mode, or the anchor's ownership or attachment
- *   changes before acceptance, the click is left to the renderer, which runs
- *   its own guards again.
- * - `immediate` (default) runs the supplied `onNavigate`, then navigates on
- *   press.
+ *   cannot veto it; use `FastLink` when the renderer's guards must run first.
+ * - If the mode, link ownership, or attachment changes before acceptance, the
+ *   click is left to the renderer, which runs its own guards again.
+ * - `immediate` (default) runs the supplied `onNavigate` on press, then navigates.
  * - `native` leaves navigation to the renderer.
  * - The renderer owns prefetching, click handlers, and pending state.
  */
