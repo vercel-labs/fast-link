@@ -9,10 +9,10 @@ license: MIT
 Fast Link starts work for eligible primary-mouse navigation on `pointerdown`.
 Each link or region selects a `mode`:
 
-- `release`: prepare right after press, navigate on the accepted click.
-  Releasing away cancels.
 - `immediate`, the Next default: navigate on press. Use it only where pressing
   the link is enough to commit; select `release` or `native` elsewhere.
+- `release`: prepare right after press, navigate on the accepted click.
+  Releasing away cancels.
 - `native`: ordinary link behavior, including client routing.
 
 With `@fast-link/next`, read [Next.js integration](references/next.md) before
@@ -57,14 +57,16 @@ destructive actions, forms, and links whose drag-to-bookmark behavior matters.
 A same-origin URL can belong to another application; origin alone does not
 establish router ownership.
 
-Inspect click-time behavior before wrapping existing links. In release mode, a
-region accepts during click capture, before an ordinary link's `onClick` or
-`onNavigate` runs. In immediate mode, it navigates on press. Use
-`data-no-fast-link` on that anchor to retain its normal behavior. Use a managed
-`FastLink` in release mode when click guards must run first and its Next.js
-options should be preserved. Choose immediate mode only when the guard can run
-synchronously on press; do not move a release-time guard earlier without
-agreement that the timing change fits the interaction.
+Inspect click-time behavior before wrapping existing links:
+
+- A release region accepts during click capture, before an ordinary link's
+  `onClick` or `onNavigate` runs. An immediate region navigates on press.
+- To keep a link's normal behavior, add `data-no-fast-link` to its anchor.
+- When click guards must run first and the link's Next.js options should be
+  preserved, use a managed `FastLink` in release mode.
+- Choose immediate mode only when the guard can run synchronously on press.
+  Don't move a release-time guard earlier without agreement that the timing
+  change fits the interaction.
 
 ## Select the interface
 

@@ -3,13 +3,11 @@
 ## 0.1.0
 
 - Add `useLinkInteraction` and `LinkInteractionBinding` to bind a core link
-  interaction controller in `release`, `immediate`, or `native` mode. Changing
+  interaction controller in `immediate`, `release`, or `native` mode. Changing
   the mode keeps the element, the controller, and any follow-up click
   suppression. `suppressClick` also prevents the React event.
-  Release preparation runs in the task after press, as in core.
-- The hook keeps pending work across same-element reattachment, leaves presses
-  native and rejects activation while detached, and destroys the controller
-  when the element is replaced or unmounts.
+- While its ref is detached, the hook leaves presses native. Replacing the
+  element or unmounting destroys the controller.
 - Remove `useFastLink`. Migrate to
   `useLinkInteraction({ mode: 'immediate', navigate, forwardedRef })`:
   - Attach `binding.ref` and pass `binding.suppressClick` as `onClickCapture`.
