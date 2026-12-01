@@ -82,6 +82,25 @@ or cached route has nothing left to overlap. Without
 [preparation support](#requirements), it gains nothing. See the
 [lab measurements](https://github.com/vercel-labs/fast-link#how-much-faster).
 
+### Which mode to use
+
+Decide by what the link does first, then by how its destination loads:
+
+- `native`: links that perform actions, such as submitting, purchasing,
+  deleting, or signing out, and links that open UI, download files, or need URL
+  dragging.
+- `release`: links where releasing away must cancel, for example for WCAG Level
+  A or AA; links with click handlers that must run before navigating; apps that
+  rely on Chrome's soft-navigation reporting; and links to routes that usually
+  aren't prefetched, such as dynamic or slow pages, where it saves about as much
+  as immediate mode.
+- `immediate`: plain navigation links to prefetched or static pages where
+  pressing is enough to commit, such as navigation menus, docs sidebars, and
+  pagination. These are the only routes where it's faster than release mode.
+
+Release mode needs [preparation support](#requirements). Without it, release
+mode is no faster than Next Link, so choose between `immediate` and `native`.
+
 Every mode leaves touch, pen, keyboard, and modified input native. Changing
 `mode` doesn't remount the link.
 

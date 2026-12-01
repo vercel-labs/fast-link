@@ -68,6 +68,13 @@ Inspect click-time behavior before wrapping existing links:
   Don't move a release-time guard earlier without agreement that the timing
   change fits the interaction.
 
+Then choose by how the destination loads. On routes that still need a network
+request, release mode saves about as much as immediate mode, so prefer
+`release` for links to dynamic or rarely prefetched pages. Immediate mode is
+faster only on prefetched or static routes. Without preparation support,
+release mode is no faster than Next Link; see
+[Next.js integration](references/next.md).
+
 ## Select the interface
 
 Reuse an applicable application integration first. Within that integration:

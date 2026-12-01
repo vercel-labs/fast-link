@@ -21,7 +21,9 @@ pages.
 Use Fast Link for ordinary links between pages in your app. Examples include
 documentation, product pages, dashboard views, and links to form or checkout
 pages. Immediate mode, the Next default, fits only links where pressing is enough to
-commit to navigation. Elsewhere, opt into `mode="release"` or opt out.
+commit to navigation. Elsewhere, opt into `mode="release"` or opt out. See
+[Which mode to use](./packages/next/README.md#which-mode-to-use) for
+recommendations by link and route type.
 
 Keep ordinary click behavior for:
 
