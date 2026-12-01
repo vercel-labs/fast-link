@@ -5,7 +5,6 @@
  */
 
 import type { FastLinkIntent } from '../interaction';
-import { createClickPreparation } from '../preparation';
 import type { LinkInteractionOptions, LinkMode } from './index';
 import { createLinkInteraction } from './index';
 
@@ -133,6 +132,7 @@ describe('modes', () => {
       const event = clickEvent(anchor);
       expect(controller.suppressClick(event)).toBe(false);
       const candidate = controller.matchClick(event);
+      expect(controller.matchClick(event)).toBeNull();
       expect(candidate?.consume()).toEqual({
         intent: {
           anchor,
@@ -247,8 +247,10 @@ describe('ownership', () => {
   );
 
   it.each(pairs)(
-    'keeps a managed %s anchor over a %s region',
-    (anchorMode, regionMode) => {
+    'keeps a managed %s anchor in another copy over a %s region',
+    async (anchorMode, regionMode) => {
+      vi.resetModules();
+      const other = await import('./index');
       const root = setup('<a href="/guide">Guide</a>');
       const anchor = find(root, 'a');
       const calls: Calls = [];
@@ -256,7 +258,7 @@ describe('ownership', () => {
         root,
         recording(regionMode, 'region', calls),
       );
-      const managed = createLinkInteraction(
+      const managed = other.createLinkInteraction(
         anchor,
         recording(anchorMode, 'anchor', calls),
       );
@@ -423,47 +425,6 @@ describe('ownership', () => {
       }
     } finally {
       Reflect.set(globalThis, key, previous);
-    }
-  });
-
-  it('keeps a native managed anchor native inside a preparation-only region', () => {
-    const root = setup('<a href="/guide">Guide</a>');
-    const anchor = find(root, 'a');
-    const prepare = vi.fn(() => 'region');
-    const region = createClickPreparation(root, { prepare });
-    const managed = createLinkInteraction(anchor, { mode: 'native' });
-    try {
-      press(anchor);
-      expect(prepare).not.toHaveBeenCalled();
-      expect(region.matchClick(clickEvent(anchor))).toBeNull();
-    } finally {
-      managed.destroy();
-      region.destroy();
-    }
-  });
-
-  it('gives a preparation-only managed anchor priority over a link interaction region', () => {
-    const root = setup('<a href="/guide">Guide</a>');
-    const anchor = find(root, 'a');
-    const navigate = vi.fn();
-    const region = createLinkInteraction<null>(root, {
-      mode: 'immediate',
-      navigate,
-    });
-    const managed = createClickPreparation(anchor, {
-      prepare: () => 'managed',
-    });
-    try {
-      press(anchor);
-      expect(navigate).not.toHaveBeenCalled();
-      expect(click(anchor)).toBe(false);
-      press(anchor);
-      expect(managed.matchClick(clickEvent(anchor))?.consume()?.prepared).toBe(
-        'managed',
-      );
-    } finally {
-      managed.destroy();
-      region.destroy();
     }
   });
 });

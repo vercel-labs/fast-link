@@ -2,7 +2,6 @@
 
 import {
   createLinkInteraction,
-  type LinkInteractionController,
   type LinkInteractionOptions,
   type PreparedClick,
 } from '@fast-link/core';
@@ -56,12 +55,11 @@ export function useLinkInteraction<P, T extends HTMLElement = HTMLElement>({
 }: LinkInteractionOptions<P> & {
   forwardedRef?: ForwardedRef<T>;
 }): LinkInteractionBinding<P, T> {
-  const { handlers, controller } = useRootBinding<
-    P,
-    LinkInteractionOptions<P>,
-    LinkInteractionController<P>,
-    T
-  >(createLinkInteraction, options, forwardedRef);
+  const { handlers, controller } = useRootBinding<P, T>(
+    createLinkInteraction,
+    options,
+    forwardedRef,
+  );
   const [binding] = useState(
     (): LinkInteractionBinding<P, T> => ({
       ...handlers,

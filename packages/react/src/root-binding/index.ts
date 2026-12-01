@@ -1,17 +1,20 @@
-import type { PreparedClick } from '@fast-link/core';
+import type {
+  LinkInteractionController,
+  LinkInteractionOptions,
+  PreparedClick,
+} from '@fast-link/core';
 import { useLayoutEffect, useState, type ForwardedRef } from 'react';
 
-/** The controller surface the root binding manages. */
-interface RootController<P, O> {
-  update(options: O): void;
-  matchClick(event: MouseEvent): PreparedClick<P> | null;
-  discard(): void;
-  destroy(): void;
-}
+/** The `createLinkInteraction` signature the binding calls when a root attaches. */
+type CreateController<P> = (
+  root: HTMLElement,
+  options: LinkInteractionOptions<P>,
+  isActive: () => boolean,
+) => LinkInteractionController<P>;
 
-/** One React-owned root and its controller. */
-export interface RootBinding<P, C, T extends HTMLElement> {
-  /** Stable handlers shared by both hooks. */
+/** One React-owned root and its link interaction controller. */
+export interface RootBinding<P, T extends HTMLElement> {
+  /** Stable handlers that forward to the current controller. */
   handlers: {
     ref(element: T | null): void;
     /** Returns `null` without a controller; the controller rejects detached activation. */
@@ -19,11 +22,11 @@ export interface RootBinding<P, C, T extends HTMLElement> {
     discard(): void;
   };
   /** The controller, retained while a detached ref may reattach in the same commit. */
-  controller(): C | null;
+  controller(): LinkInteractionController<P> | null;
 }
 
 /**
- * Binds one controller to the element receiving `handlers.ref`.
+ * Binds one link interaction controller to the element receiving `handlers.ref`.
  *
  * - Creates the controller when the ref attaches, including when React replays
  *   refs for Strict Mode or a revealed `<Activity>`.
@@ -38,18 +41,13 @@ export interface RootBinding<P, C, T extends HTMLElement> {
  * The binding renders nothing. React 19 runs no layout effects during server
  * rendering and does not warn about them.
  */
-export function useRootBinding<
-  P,
-  O,
-  C extends RootController<P, O>,
-  T extends HTMLElement,
->(
-  createController: (root: T, options: O, isAttached: () => boolean) => C,
-  options: O,
+export function useRootBinding<P, T extends HTMLElement>(
+  createController: CreateController<P>,
+  options: LinkInteractionOptions<P>,
   forwardedRef: ForwardedRef<T>,
-): RootBinding<P, C, T> {
+): RootBinding<P, T> {
   const [binding] = useState(() =>
-    createRootBinding<P, O, C, T>(createController, options, forwardedRef),
+    createRootBinding<P, T>(createController, options, forwardedRef),
   );
   useLayoutEffect(binding.mount, [binding]);
   useLayoutEffect(() => {
@@ -58,14 +56,9 @@ export function useRootBinding<
   return binding;
 }
 
-function createRootBinding<
-  P,
-  O,
-  C extends RootController<P, O>,
-  T extends HTMLElement,
->(
-  createController: (root: T, options: O, isAttached: () => boolean) => C,
-  initialOptions: O,
+function createRootBinding<P, T extends HTMLElement>(
+  createController: CreateController<P>,
+  initialOptions: LinkInteractionOptions<P>,
   initialRef: ForwardedRef<T>,
 ) {
   let options = initialOptions;
@@ -73,7 +66,7 @@ function createRootBinding<
   let element: T | null = null;
   // The element that owns the controller, kept across a transient detach.
   let root: T | null = null;
-  let controller: C | null = null;
+  let controller: LinkInteractionController<P> | null = null;
   let refCleanup: (() => void) | undefined;
   const isAttached = () => element !== null;
   const discard = () => controller?.discard();
@@ -117,7 +110,10 @@ function createRootBinding<
       discard,
     },
     controller: () => controller,
-    update(nextOptions: O, nextRef: ForwardedRef<T>): void {
+    update(
+      nextOptions: LinkInteractionOptions<P>,
+      nextRef: ForwardedRef<T>,
+    ): void {
       const isRefChanged = forwardedRef !== nextRef;
       options = nextOptions;
       forwardedRef = nextRef;

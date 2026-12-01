@@ -1,5 +1,11 @@
+/*
+ * Exercises release mode's gesture engine through `createLinkInteraction`:
+ * deferred preparation, cancellation, click matching, and candidate lifetime.
+ * Mode selection, ownership pairs, and updates live in index.test.ts.
+ */
+
 import type { FastLinkIntent } from '../interaction';
-import { createClickPreparation } from './index';
+import { createLinkInteraction } from './index';
 
 function dispatchPress(target: Element, options: MouseEventInit = {}): void {
   const event = new MouseEvent('pointerdown', {
@@ -40,46 +46,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('prepares after press and consumes a matched click only once', () => {
-  const anchor = document.body.appendChild(document.createElement('a'));
-  anchor.href = '/pricing';
-  const prepared = { request: 'pricing' };
-  const prepare = vi.fn(() => prepared);
-  const controller = createClickPreparation(anchor, { prepare });
-  try {
-    const pressEvent = new MouseEvent('pointerdown', {
-      bubbles: true,
-      button: 0,
-    });
-    Object.defineProperty(pressEvent, 'pointerType', { value: 'mouse' });
-    anchor.dispatchEvent(pressEvent);
-    vi.runOnlyPendingTimers();
-    expect(prepare).toHaveBeenCalledTimes(1);
-    expect(window.location.pathname).toBe('/');
-
-    const clickEvent = new MouseEvent('click', {
-      detail: 1,
-      cancelable: true,
-    });
-    Object.defineProperty(clickEvent, 'target', { value: anchor });
-    const activation = controller.matchClick(clickEvent);
-    expect(clickEvent.defaultPrevented).toBe(false);
-    expect(controller.matchClick(clickEvent)).toBeNull();
-    expect(activation?.consume()).toEqual({
-      intent: {
-        anchor,
-        href: '/pricing',
-        url: new URL('https://example.com/pricing'),
-      },
-      prepared,
-    });
-    expect(activation?.consume()).toBeNull();
-  } finally {
-    controller.destroy();
-    anchor.remove();
-  }
-});
-
 it.each([
   'pointercancel',
   'dragstart',
@@ -91,7 +57,8 @@ it.each([
 ])('discards after %s', async (action) => {
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/guide';
-  const controller = createClickPreparation(anchor, {
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
     prepare: () => 'request',
   });
   try {
@@ -116,7 +83,8 @@ it.each([
 it('revalidates after guards and falls back for a changed destination', () => {
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/first';
-  const controller = createClickPreparation(anchor, {
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
     prepare: () => 'old request',
   });
   try {
@@ -141,80 +109,65 @@ it('revalidates after guards and falls back for a changed destination', () => {
   }
 });
 
-it('rejects a candidate whose link left the root before consume', () => {
-  const root = document.body.appendChild(document.createElement('div'));
-  const anchor = root.appendChild(document.createElement('a'));
-  anchor.href = '/guide';
-  const controller = createClickPreparation(root, { prepare: () => 'guide' });
-  try {
-    press(anchor);
-    const activation = controller.matchClick(click(anchor));
-    expect(activation).not.toBeNull();
-    document.body.append(anchor);
-    expect(activation?.consume()).toBeNull();
-  } finally {
-    controller.destroy();
-    root.remove();
-    anchor.remove();
-  }
-});
-
-it('keeps click fallback after preparation fails and invalidates matched work when disabled', () => {
+it('keeps click fallback after preparation fails', () => {
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/guide';
-  const controller = createClickPreparation(anchor, {
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
     prepare: failPreparation,
   });
   try {
     press(anchor);
-    expect(
-      controller.matchClick(click(anchor))?.consume()?.prepared,
-    ).toBeNull();
-    press(anchor);
-    const activation = controller.matchClick(click(anchor));
-    controller.update({ enabled: false, prepare: failPreparation });
-    expect(activation?.consume()).toBeNull();
+    expect(controller.matchClick(click(anchor))?.consume()).toEqual({
+      intent: {
+        anchor,
+        href: '/guide',
+        url: new URL('https://example.com/guide'),
+      },
+      prepared: null,
+    });
   } finally {
     controller.destroy();
     anchor.remove();
   }
 });
 
-it('coordinates nested roots, disabled managed anchors, frozen events, and separate copies', async () => {
-  const root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = '<section><a href="/guide">Guide</a></section>';
-  const inner = root.firstElementChild as HTMLElement;
-  const anchor = inner.firstElementChild as HTMLAnchorElement;
-  const outerPrepare = vi.fn(() => 'outer');
-  const innerPrepare = vi.fn(() => 'inner');
-  const outer = createClickPreparation(root, { prepare: outerPrepare });
+it('claims a frozen press once when controllers in separate copies own the same anchor', async () => {
+  const anchor = document.body.appendChild(document.createElement('a'));
+  anchor.href = '/guide';
+  const calls: string[] = [];
+  const first = createLinkInteraction(anchor, {
+    mode: 'release',
+    prepare: () => {
+      calls.push('first');
+      return 'first';
+    },
+  });
   vi.resetModules();
   const other = await import('./index');
-  const nested = other.createClickPreparation(inner, { prepare: innerPrepare });
-  const managed = other.createClickPreparation(anchor, {
-    enabled: false,
-    prepare: () => 'managed',
+  const second = other.createLinkInteraction(anchor, {
+    mode: 'release',
+    prepare: () => {
+      calls.push('second');
+      return 'second';
+    },
   });
   try {
-    press(anchor);
-    expect(outerPrepare).not.toHaveBeenCalled();
-    managed.destroy();
     const event = new MouseEvent('pointerdown', { bubbles: true, button: 0 });
     Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+    // A frozen event cannot hold the symbol marker; the shared WeakSet records it.
     anchor.dispatchEvent(Object.freeze(event));
     vi.runOnlyPendingTimers();
-    expect(outerPrepare).toHaveBeenCalledTimes(1);
-    expect(innerPrepare).not.toHaveBeenCalled();
+    expect(calls).toEqual(['first']);
     const activationEvent = Object.freeze(click(anchor));
-    expect(outer.matchClick(activationEvent)?.consume()?.prepared).toBe(
-      'outer',
+    expect(second.matchClick(activationEvent)).toBeNull();
+    expect(first.matchClick(activationEvent)?.consume()?.prepared).toBe(
+      'first',
     );
-    expect(nested.matchClick(activationEvent)).toBeNull();
   } finally {
-    outer.destroy();
-    nested.destroy();
-    managed.destroy();
-    root.remove();
+    second.destroy();
+    first.destroy();
+    anchor.remove();
   }
 });
 
@@ -223,7 +176,8 @@ it.each([{ detail: 0 }, { metaKey: true }, { button: 1 }])(
   (options) => {
     const anchor = document.body.appendChild(document.createElement('a'));
     anchor.href = '/guide';
-    const controller = createClickPreparation(anchor, {
+    const controller = createLinkInteraction(anchor, {
+      mode: 'release',
       prepare: () => 'request',
     });
     try {
@@ -247,7 +201,10 @@ it.each([
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/guide';
   const prepare = vi.fn(() => 'request');
-  const controller = createClickPreparation(anchor, { prepare });
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
+    prepare,
+  });
   try {
     const down = new MouseEvent('pointerdown', { bubbles: true });
     Object.defineProperties(down, {
@@ -282,7 +239,8 @@ it.each([
 ])('discards a release on the anchor from $release', ({ pointerId }) => {
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/guide';
-  const controller = createClickPreparation(anchor, {
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
     prepare: () => 'request',
   });
   try {
@@ -325,7 +283,8 @@ it.each(['consume', 'cancel', 'destroy'] as const)(
       remove: vi.spyOn(target, 'removeEventListener'),
     }));
     const subscriptions = [rootSubscription, ...gestureSubscriptions];
-    const controller = createClickPreparation(anchor, {
+    const controller = createLinkInteraction(anchor, {
+      mode: 'release',
       prepare: () => 'request',
     });
     try {
@@ -375,18 +334,16 @@ it.each(['before-match', 'after-match'] as const)(
     const root = document.body.appendChild(document.createElement('div'));
     const anchor = root.appendChild(document.createElement('a'));
     anchor.href = '/guide';
-    const controller = createClickPreparation(root, {
+    const controller = createLinkInteraction(root, {
+      mode: 'release',
       prepare: () => 'region',
     });
-    let managed: ReturnType<typeof createClickPreparation<string>> | undefined;
+    let managed: { destroy(): void } | undefined;
     try {
       press(anchor);
       const candidate =
         phase === 'after-match' ? controller.matchClick(click(anchor)) : null;
-      managed = createClickPreparation(anchor, {
-        enabled: false,
-        prepare: () => 'managed',
-      });
+      managed = createLinkInteraction(anchor, { mode: 'native' });
       expect(
         (candidate ?? controller.matchClick(click(anchor)))?.consume(),
       ).toBeNull();
@@ -403,7 +360,8 @@ it.each(['pointercancel', 'dragstart', 'keydown', 'outside-press', 'blur'])(
   (action) => {
     const anchor = document.body.appendChild(document.createElement('a'));
     anchor.href = '/guide';
-    const controller = createClickPreparation(anchor, {
+    const controller = createLinkInteraction(anchor, {
+      mode: 'release',
       prepare: () => 'request',
     });
     try {
@@ -425,7 +383,8 @@ it.each(['consume', 'discard'] as const)(
   (finish) => {
     const anchor = document.body.appendChild(document.createElement('a'));
     anchor.href = '/guide';
-    const controller = createClickPreparation(anchor, {
+    const controller = createLinkInteraction(anchor, {
+      mode: 'release',
       prepare: () => 'request',
     });
     try {
@@ -457,7 +416,10 @@ it.each(['consume', 'cancel'] as const)(
       }
       return 'second request';
     });
-    const controller = createClickPreparation(anchor, { prepare });
+    const controller = createLinkInteraction(anchor, {
+      mode: 'release',
+      prepare,
+    });
     try {
       press(anchor);
       expect(prepare).toHaveBeenCalledTimes(2);
@@ -484,38 +446,14 @@ it.each(['consume', 'cancel'] as const)(
   },
 );
 
-it('copies options and applies replacements only through update', () => {
-  const anchor = document.body.appendChild(document.createElement('a'));
-  anchor.href = '/guide';
-  const first = vi.fn(() => 'first');
-  const second = vi.fn(() => 'second');
-  const options = { prepare: first };
-  const controller = createClickPreparation(anchor, options);
-  try {
-    options.prepare = second;
-    press(anchor);
-    expect(controller.matchClick(click(anchor))?.consume()?.prepared).toBe(
-      'first',
-    );
-    controller.update(options);
-    press(anchor);
-    expect(controller.matchClick(click(anchor))?.consume()?.prepared).toBe(
-      'second',
-    );
-  } finally {
-    controller.destroy();
-    anchor.remove();
-  }
-});
-
 it('retains anchor ownership until the last controller is destroyed', () => {
   const root = document.body.appendChild(document.createElement('div'));
   const anchor = root.appendChild(document.createElement('a'));
   anchor.href = '/guide';
   const prepare = vi.fn(() => null);
-  const region = createClickPreparation(root, { prepare });
-  const first = createClickPreparation(anchor, { enabled: false, prepare });
-  const second = createClickPreparation(anchor, { enabled: false, prepare });
+  const region = createLinkInteraction(root, { mode: 'release', prepare });
+  const first = createLinkInteraction(anchor, { mode: 'native' });
+  const second = createLinkInteraction(anchor, { mode: 'native' });
   try {
     first.destroy();
     first.destroy();
@@ -535,7 +473,8 @@ it('retains anchor ownership until the last controller is destroyed', () => {
 it('drops preparation when relative URL resolution changes without an href change', () => {
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = 'next';
-  const controller = createClickPreparation(anchor, {
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
     prepare: () => 'request',
   });
   const base = document.head.appendChild(document.createElement('base'));
@@ -558,37 +497,14 @@ it('drops preparation when relative URL resolution changes without an href chang
   }
 });
 
-it('prepares and consumes nothing while the root is inactive', () => {
-  const anchor = document.body.appendChild(document.createElement('a'));
-  anchor.href = '/guide';
-  const prepare = vi.fn(() => 'guide');
-  let isActive = false;
-  const controller = createClickPreparation(
-    anchor,
-    { prepare },
-    () => isActive,
-  );
-  try {
-    press(anchor);
-    expect(prepare).not.toHaveBeenCalled();
-
-    isActive = true;
-    press(anchor);
-    const activation = controller.matchClick(click(anchor));
-    expect(activation).not.toBeNull();
-    isActive = false;
-    expect(activation?.consume()).toBeNull();
-  } finally {
-    controller.destroy();
-    anchor.remove();
-  }
-});
-
 it('prepares in the task after pointerdown, not during it', () => {
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/guide';
   const prepare = vi.fn(() => 'request');
-  const controller = createClickPreparation(anchor, { prepare });
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
+    prepare,
+  });
   try {
     dispatchPress(anchor);
     expect(prepare).not.toHaveBeenCalled();
@@ -608,7 +524,10 @@ it('gives a click matched before the task no preparation and never prepares', ()
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/guide';
   const prepare = vi.fn(() => 'request');
-  const controller = createClickPreparation(anchor, { prepare });
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
+    prepare,
+  });
   try {
     dispatchPress(anchor);
     const activation = controller.matchClick(click(anchor));
@@ -633,7 +552,6 @@ it.each([
   'release away',
   'pointercancel',
   'press elsewhere',
-  'disable',
   'inactive root',
   'destroy',
 ])('never prepares after %s before the task', (action) => {
@@ -641,9 +559,9 @@ it.each([
   anchor.href = '/guide';
   const prepare = vi.fn(() => 'request');
   let isActive = true;
-  const controller = createClickPreparation(
+  const controller = createLinkInteraction(
     anchor,
-    { prepare },
+    { mode: 'release', prepare },
     () => isActive,
   );
   try {
@@ -657,8 +575,6 @@ it.each([
     else if (action === 'pointercancel')
       anchor.dispatchEvent(new Event('pointercancel', { bubbles: true }));
     else if (action === 'press elsewhere') dispatchPress(document.body);
-    else if (action === 'disable')
-      controller.update({ enabled: false, prepare });
     else if (action === 'inactive root') isActive = false;
     else controller.destroy();
     vi.runAllTimers();
@@ -673,7 +589,10 @@ it('prepares only the latest of two presses before the task', () => {
   const anchor = document.body.appendChild(document.createElement('a'));
   anchor.href = '/first';
   const prepare = vi.fn((intent: FastLinkIntent) => intent.href);
-  const controller = createClickPreparation(anchor, { prepare });
+  const controller = createLinkInteraction(anchor, {
+    mode: 'release',
+    prepare,
+  });
   try {
     dispatchPress(anchor);
     anchor.href = '/second';
@@ -691,14 +610,11 @@ it('skips the task when a managed anchor takes ownership first', () => {
   const anchor = root.appendChild(document.createElement('a'));
   anchor.href = '/guide';
   const prepare = vi.fn(() => 'region');
-  const region = createClickPreparation(root, { prepare });
-  let managed: ReturnType<typeof createClickPreparation<string>> | undefined;
+  const region = createLinkInteraction(root, { mode: 'release', prepare });
+  let managed: { destroy(): void } | undefined;
   try {
     dispatchPress(anchor);
-    managed = createClickPreparation(anchor, {
-      enabled: false,
-      prepare: () => 'managed',
-    });
+    managed = createLinkInteraction(anchor, { mode: 'native' });
     vi.runAllTimers();
     expect(prepare).not.toHaveBeenCalled();
   } finally {

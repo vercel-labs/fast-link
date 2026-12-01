@@ -49,8 +49,8 @@ export interface ClickGesture<P> {
 }
 
 /**
- * Creates the shared click gesture engine. `isOwner` rechecks the root's live
- * ownership of an anchor, including containment, before a matched click is
+ * Creates release mode's click gesture engine. `isOwner` rechecks the root's
+ * live ownership of an anchor, including containment, before a matched click is
  * consumed.
  */
 export function createClickGesture<P>(

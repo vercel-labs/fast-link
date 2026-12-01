@@ -13,10 +13,10 @@ import {
 } from 'react';
 
 import { getLinkDestination } from '../link-destination';
-import { navigate, type PreparedNavigation } from '../navigation';
+import type { PreparedNavigation } from '../navigation';
 import type { NavigationOptions } from '../navigation-policy';
 import {
-  runNavigationGuard,
+  acceptReleaseClick,
   useNavigationInteraction,
   type CommittedNavigation,
 } from '../use-navigation-interaction';
@@ -118,18 +118,10 @@ function createLinkHandlers(
       const candidate = active;
       active = null;
       try {
-        if (!runNavigationGuard(committed.current.onNavigate)) {
-          event.preventDefault();
-          return;
-        }
-        const activation = candidate?.consume();
-        if (!activation) return;
-        event.preventDefault();
-        navigate(
-          committed.current.routing,
-          activation.intent,
-          activation.prepared,
-        );
+        // event is Next's navigate event. Next already prevented the click, and a
+        // throwing guard ends Next's navigation, so preventing here on a throw
+        // changes nothing.
+        acceptReleaseClick(committed, candidate, event);
       } finally {
         candidate?.discard();
       }

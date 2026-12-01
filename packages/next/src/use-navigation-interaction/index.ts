@@ -1,6 +1,10 @@
 'use client';
 
-import type { LinkInteractionOptions, LinkMode } from '@fast-link/core';
+import type {
+  LinkInteractionOptions,
+  LinkMode,
+  PreparedClick,
+} from '@fast-link/core';
 import {
   useLinkInteraction,
   type LinkInteractionBinding,
@@ -71,6 +75,32 @@ export function runNavigationGuard(
     },
   });
   return !isCanceled;
+}
+
+/**
+ * Accepts a release click after the entry point's own guards: runs
+ * `onNavigate`, consumes the candidate, then prevents `event` and navigates
+ * with routing read after the guard. A canceled or throwing guard also prevents
+ * `event`. A missing or rejected candidate leaves `event` unprevented, so the
+ * click stays native or Next Link navigates. The caller matches the candidate
+ * and discards it afterward.
+ */
+export function acceptReleaseClick(
+  committed: RefObject<CommittedNavigation>,
+  candidate: PreparedClick<PreparedNavigation> | null,
+  event: { preventDefault(): void },
+): void {
+  let shouldNavigate = false;
+  try {
+    shouldNavigate = runNavigationGuard(committed.current.onNavigate);
+  } finally {
+    if (!shouldNavigate) event.preventDefault();
+  }
+  // The short-circuit keeps a canceled click from consuming its candidate.
+  const activation = shouldNavigate && candidate?.consume();
+  if (!activation) return;
+  event.preventDefault();
+  navigate(committed.current.routing, activation.intent, activation.prepared);
 }
 
 // Constructs only the selected mode's callbacks.

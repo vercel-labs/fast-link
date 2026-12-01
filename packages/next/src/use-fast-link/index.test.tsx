@@ -50,6 +50,13 @@ it.each(['onClickCapture', 'onNavigate'] as const)(
       />,
     );
     const anchor = getByRole('link');
+    let isPreventedAtCapture: boolean | null = null;
+    // Runs after React's capture handlers and before the Link mock's onClick,
+    // which would otherwise prevent the click itself.
+    const observe = (event: Event) => {
+      isPreventedAtCapture = event.defaultPrevented;
+    };
+    anchor.addEventListener('click', observe);
     const listeners = trackListeners();
     try {
       pointerDown(anchor);
@@ -58,7 +65,10 @@ it.each(['onClickCapture', 'onNavigate'] as const)(
       expect(listeners.live()).toEqual([]);
     } finally {
       listeners.restore();
+      anchor.removeEventListener('click', observe);
     }
+    // Like Next Link, a canceled guard leaves the click prevented.
+    expect(isPreventedAtCapture).toBe(true);
     expect(policy).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
@@ -200,6 +210,40 @@ it('prevents the click without navigating when the supplied onNavigate throws', 
     }),
   ).toEqual([failure]);
   expect(allowed).toBe(false);
+  expect(policy).not.toHaveBeenCalled();
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+it('leaves the click native when the link becomes ineligible during onNavigate', () => {
+  const policy = vi.fn();
+  // A plain anchor renderer has no Link click handler to prevent the click.
+  function Renderer() {
+    const binding = useFastLink({
+      mode: 'release',
+      href: '/guide',
+      navigationPolicy: policy,
+      onNavigate: () => anchor.setAttribute('download', ''),
+    });
+    return (
+      <a href="/guide" {...binding}>
+        Guide
+      </a>
+    );
+  }
+  const { getByRole } = render(<Renderer />);
+  const anchor = getByRole('link');
+  pointerDown(anchor);
+  let isPrevented: boolean | null = null;
+  // Record the outcome, then stop jsdom from attempting the download.
+  const observe = (event: Event) => {
+    isPrevented = event.defaultPrevented;
+    event.preventDefault();
+  };
+  document.addEventListener('click', observe, { once: true });
+
+  fireEvent.click(anchor, { detail: 1 });
+  // The rejected candidate leaves the click to the browser.
+  expect(isPrevented).toBe(false);
   expect(policy).not.toHaveBeenCalled();
   expect(router.push).not.toHaveBeenCalled();
 });

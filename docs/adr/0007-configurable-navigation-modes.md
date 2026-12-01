@@ -28,7 +28,6 @@ doesn't reduce bundle size.
 The core controller requires an explicit mode. The Next entry points apply the
 `immediate` default, which keeps the press-time navigation of earlier versions,
 and replace their separate `enabled` control with `native`.
-The preparation-only controller keeps its `enabled` option.
 
 This supersedes the universal click-only rule in
 [ADR 0006](./0006-prepare-on-press-navigate-on-click.md); its preparation,

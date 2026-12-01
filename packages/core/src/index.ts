@@ -4,13 +4,8 @@ export {
   type LinkInteractionController,
   type LinkInteractionOptions,
   type LinkMode,
-} from './link-interaction';
-export {
-  createClickPreparation,
-  type ClickPreparationController,
-  type ClickPreparationOptions,
   type PreparedClick,
-} from './preparation';
+} from './link-interaction';
 export {
   runFastNavigation,
   validateFastNavigationDecision,

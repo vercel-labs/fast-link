@@ -139,7 +139,7 @@ export function attachReleaseNavigation(
 
 Run synchronous guards between `matchClick` and `consume`, and return early if
 they cancel. `prepare` can start router work for the destination; see
-[`createClickPreparation`](#createclickpreparation) for the candidate contract.
+[release mode](#release-mode) for the candidate contract.
 
 ## Initialize inside each iframe
 
@@ -182,14 +182,11 @@ bundled copies of core, navigate once.
 | Export                           | Kind     | Purpose                                                |
 | -------------------------------- | -------- | ------------------------------------------------------ |
 | `createLinkInteraction`          | Function | Handle a root in release, immediate, or native mode    |
-| `createClickPreparation`         | Function | Prepare after press and match the accepted click       |
 | `runFastNavigation`              | Function | Apply a router or document navigation decision         |
 | `validateFastNavigationDecision` | Function | Check a policy result without navigating               |
 | `LinkMode`                       | Type     | `'release' \| 'immediate' \| 'native'`                 |
 | `LinkInteractionController`      | Type     | Update, match or suppress clicks, or destroy           |
 | `LinkInteractionOptions`         | Type     | Configure the mode and its callbacks                   |
-| `ClickPreparationController`     | Type     | Update, match clicks, discard, or destroy preparation  |
-| `ClickPreparationOptions`        | Type     | Configure preparation and whether it is enabled        |
 | `PreparedClick`                  | Type     | Consume or discard one matched click                   |
 | `FastLinkIntent`                 | Type     | Describe an accepted anchor and destination            |
 | `FastNavigationDecision`         | Type     | Select router or document navigation                   |
@@ -229,9 +226,44 @@ always active. While it returns `false`:
   canceled guard, its follow-up click stays suppressed.
 - Release `matchClick` and `consume()` return `null`.
 
-Release mode prepares like [`createClickPreparation`](#createclickpreparation).
-Handle its clicks with `matchClick(event)` and the same consume or discard
-sequence. Core never prevents the click or navigates in release mode.
+#### Release mode
+
+`prepare` runs in the task after an eligible primary mouse press and must not
+navigate. It runs only while the gesture is still pending, the root is active,
+and the root still owns the link. A click matched before then gets
+`prepared: null`. Core stores its return value without checking whether the
+work is ready or providing a way to abort it. If `prepare` throws, core ignores
+the error so the adapter can still handle the click.
+
+Handle the click in this order:
+
+1. Pass the native click to `controller.matchClick(event)` before running
+   synchronous cancellation handlers.
+2. If it returns a candidate and the handlers allow navigation, call
+   `candidate.consume()`. Navigate only if it returns a result.
+3. Call `candidate?.discard()` in `finally`, including when a handler throws or
+   the framework handles the click.
+
+Complete this sequence synchronously during the click event. The adapter calls
+`preventDefault()` and performs navigation after consuming a valid candidate.
+Core never prevents the click or navigates in release mode.
+
+`consume()` rechecks the link's current eligibility, the root's ownership of
+it, and the root's activity. It returns one of these results:
+
+| Result                        | Meaning                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `null`                        | The candidate was already consumed or is no longer valid. Do not navigate through it.                                           |
+| `{ intent, prepared: value }` | The click can navigate using the current intent and the stored preparation.                                                     |
+| `{ intent, prepared: null }`  | The click can navigate, but no preparation can be reused. This includes a changed destination and a click before `prepare` ran. |
+
+New input, cancellation, dragging, release away, blur, a mode change, and
+destruction invalidate preparation, including while cancellation handlers run.
+A release cancels a `prepare` call that has not run yet, and a release with no
+click expires on the next timer turn. Discarding preparation does not abort the
+work started by `prepare`.
+
+#### Immediate mode
 
 Immediate mode handles an eligible press in this order:
 
@@ -243,8 +275,12 @@ Immediate mode handles an eligible press in this order:
    cancels it. A same-mode update or `href` change during the guard is used.
 4. Call the current `navigate(intent)`. Errors propagate and are not retried.
 
+#### Native mode
+
 Native mode prepares, claims, and navigates nothing. The root still owns its
 ordinary links, so containing regions leave them native too.
+
+#### Controller methods
 
 | Controller method      | Behavior                                                                                                                                  |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -267,64 +303,6 @@ that runs before descendant capture handlers. A containing controller can
 suppress a managed descendant's pending click, including one from a separately
 bundled copy. Calls after destroy do nothing. Use `@fast-link/react` to supply
 this capture binding in React rather than implementing it in an app.
-
-### `createClickPreparation`
-
-```ts
-function createClickPreparation<P>(
-  root: HTMLElement,
-  options: { enabled?: boolean; prepare(intent: FastLinkIntent): P | null },
-  isActive?: () => boolean,
-): ClickPreparationController<P>;
-```
-
-`prepare` runs in the task after an eligible primary mouse press and must not
-navigate. It runs only while the gesture is still pending, the root is active,
-and the root still owns the link. A click matched before then gets
-`prepared: null`. Core stores
-its return value without checking whether the work is ready or providing a way
-to abort it. If `prepare` throws, core ignores the error so the adapter can still
-handle the click.
-
-`isActive` works as in [`createLinkInteraction`](#createlinkinteraction): while
-it returns `false`, a press prepares nothing, and `matchClick` and `consume()`
-return `null`.
-
-Handle the click in this order:
-
-1. Pass the native click to `controller.matchClick(event)` before running
-   synchronous cancellation handlers.
-2. If it returns a candidate and the handlers allow navigation, call
-   `candidate.consume()`. Navigate only if it returns a result.
-3. Call `candidate?.discard()` in `finally`, including when a handler throws or
-   the framework handles the click.
-
-Complete this sequence synchronously during the click event. The adapter calls
-`preventDefault()` and performs navigation after consuming a valid candidate.
-
-`consume()` rechecks the link's current eligibility, its per-link priority over
-containing regions, and the root's activity. It returns one of these results:
-
-| Result                        | Meaning                                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `null`                        | The candidate was already consumed or is no longer valid. Do not navigate through it.                                           |
-| `{ intent, prepared: value }` | The click can navigate using the current intent and the stored preparation.                                                     |
-| `{ intent, prepared: null }`  | The click can navigate, but no preparation can be reused. This includes a changed destination and a click before `prepare` ran. |
-
-New input, cancellation, dragging, release away, blur, destruction, and
-disabling invalidate preparation, including while cancellation handlers run. A
-release cancels a `prepare` call that has not run yet, and a release with no
-click expires on the next timer turn. Core never prevents the click or
-navigates.
-
-| Controller method   | Behavior                                                                                                                   |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `update(options)`   | Copies and replaces every option. Disabling discards the gesture; other updates preserve it for the adapter to revalidate. |
-| `matchClick(event)` | Returns a once-only candidate for the click that completes the prepared gesture, or `null`.                                |
-| `discard()`         | Drops the current gesture.                                                                                                 |
-| `destroy()`         | Discards the gesture, removes listeners, and releases the anchor's priority over containing regions.                       |
-
-Discarding preparation does not abort the work started by `prepare`.
 
 ### `validateFastNavigationDecision`
 
@@ -448,7 +426,7 @@ policy or observer error, the navigation error takes precedence.
 ## Understand controller ownership
 
 A live controller attached directly to an anchor owns its press before any
-containing controller, even when disabled or native. Destroying the anchor
+containing controller, including in native mode. Destroying the anchor
 controller returns ownership to the containing controller. Multiple controllers
 and separately bundled copies share ownership registration, and cleanup removes
 only the destroyed controller.
@@ -458,10 +436,6 @@ belongs to its closest link interaction region, which supplies its mode. A
 native inner region keeps containing link interaction regions from accelerating
 its links, and an accelerated inner region works inside a native one. A losing
 region does no preparation or navigation for that interaction.
-
-`createClickPreparation` regions neither register nor check regions. They
-follow outer-first capture ordering, including around or inside
-link interaction regions, and still defer to managed anchors.
 
 ## Related packages
 

@@ -11,7 +11,7 @@ prevent the click's default action, and navigate. Core never prevents the click
 or navigates on this path.
 
 A prepared result belongs to the authored `href` and resolved URL captured at
-press. Accepting the click rechecks live eligibility and anchor priority. A
+press. Accepting the click rechecks live eligibility and root ownership. A
 changed destination keeps click-time navigation but discards reuse. Adapters
 own provider handles: changes to policy callback identity, history method,
 scroll, or transitions do not make prepared work stale, but current policy must
@@ -40,7 +40,8 @@ routes as it would without preparation. The cost is that preparation starts
 after the press task. A click the browser dispatches before then, for example
 under main-thread load, routes without preparation.
 
-Implementation: [`createClickPreparation`](../../packages/core/src/preparation/index.ts)
-and its [gesture engine](../../packages/core/src/preparation/gesture.ts). The
-[preparation tests](../../packages/core/src/preparation/index.test.ts) cover
-cancellation, matching, revalidation, and cleanup.
+Implementation: release mode in
+[`createLinkInteraction`](../../packages/core/src/link-interaction/index.ts)
+and its [gesture engine](../../packages/core/src/link-interaction/click-gesture.ts).
+The [click gesture tests](../../packages/core/src/link-interaction/click-gesture.test.ts)
+cover cancellation, matching, revalidation, and cleanup.

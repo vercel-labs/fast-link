@@ -1,6 +1,6 @@
 import { getLinkIntent, type FastLinkIntent } from '../interaction';
 import { listen } from '../listen';
-import { createClickGesture, type ClickGesture } from '../preparation/gesture';
+import { createClickGesture, type ClickGesture } from './click-gesture';
 import {
   armFollowupClick,
   suppressFollowupClick,
@@ -17,6 +17,7 @@ import type {
   LinkInteractionOptions,
 } from './types';
 
+export type { PreparedClick } from './click-gesture';
 export type {
   LinkInteractionController,
   LinkInteractionOptions,
