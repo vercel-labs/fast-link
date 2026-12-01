@@ -75,8 +75,7 @@ Release workflows use npm Trusted Publishing. Keep `id-token: write` scoped to
 the publish job, pin GitHub Actions to full commit SHAs, and never add an npm
 write token.
 Only directories listed in `scripts/publishable-packages.json` can publish
-through the release workflow. Keep the allowlist empty until npm Trusted
-Publishing is configured.
+through the release workflow.
 
 ## CI
 
