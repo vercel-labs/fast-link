@@ -10,8 +10,7 @@ import {
 import { useLinkInteraction } from '@fast-link/react';
 import type { JSX, MouseEvent as ReactMouseEvent } from 'react';
 
-// The only benchmark module that calls Fast Link APIs. Revision comparisons
-// replace it with a compatible copy from scripts/benchmarks/bindings/.
+// The only benchmark module that calls Fast Link APIs.
 
 export type Mode = 'release' | 'immediate' | 'native';
 
