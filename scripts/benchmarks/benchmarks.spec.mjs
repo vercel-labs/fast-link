@@ -14,7 +14,7 @@ import {
   verifyCacheUse,
 } from './navigation.mjs';
 import { readCase, readModes, readRtt } from './options.mjs';
-import { selectFixtureBindings } from './prepare.mjs';
+import { assertCurrentCoreApi } from './prepare.mjs';
 import {
   evaluateComparison,
   scenarioNames,
@@ -692,30 +692,18 @@ describe('delay proxy', () => {
   });
 });
 
-describe('comparison fixture bindings', () => {
-  it.each([
-    [
-      'current link interactions',
-      'export { createLinkInteraction } from "./a";\nexport { createClickPreparation } from "./b";',
-      null,
-    ],
-    [
-      'click preparation without modes',
-      'export { createClickPreparation } from "./b";',
-      'click-preparation.tsx',
-    ],
-    [
-      'press-time createFastLink',
-      'export { createFastLink } from "./c";',
-      'fast-link.tsx',
-    ],
-  ])('selects bindings for %s', (_, source, file) => {
-    expect(selectFixtureBindings(source)).toBe(file);
+describe('comparison base API', () => {
+  it('rejects a base without the current API', () => {
+    expect(() =>
+      assertCurrentCoreApi('export { createClickPreparation } from "./b";'),
+    ).toThrow('Base revision does not export createLinkInteraction');
   });
 
-  it('rejects an unknown public API', () => {
-    expect(() => selectFixtureBindings('export { other };')).toThrow(
-      'Unsupported baseline public API',
+  it('accepts the current core entry point', async () => {
+    const source = await readFile(
+      new URL('../../packages/core/src/index.ts', import.meta.url),
+      'utf8',
     );
+    expect(() => assertCurrentCoreApi(source)).not.toThrow();
   });
 });

@@ -23,8 +23,7 @@ pnpm benchmark --output "$results/full.json"
 ### Compare revisions
 
 Run from the head checkout. Use a disposable base checkout with compatible public
-APIs: comparison overwrites its benchmark fixture and may update workspace imports
-and lock entries.
+APIs: comparison overwrites its benchmark fixture.
 
 ```sh
 pnpm benchmark:compare --base /absolute/path/to/base-checkout --output "$results/comparison"
@@ -33,9 +32,7 @@ pnpm benchmark:compare --base /absolute/path/to/base-checkout --output "$results
 - Both revisions use the head workload, frozen installs, and forced production builds of the Next.js fixture and its dependencies. Each retains its own package source and external dependency versions.
 - Base/head execution alternates on the same runner.
 - Comparisons reuse Chromium and one server per checkout; each batch and navigation sample uses fresh browser contexts.
-- The fixture calls Fast Link APIs only in `fixtures/next-16/app/benchmark/bindings.tsx`. For an older base, comparison replaces that file with one from `scripts/benchmarks/bindings/`:
-  - `click-preparation.tsx` for a base that exports `createClickPreparation` but not `createLinkInteraction`, such as `48e540f`, the head of [#42](https://github.com/vercel-labs/fast-link/pull/42). Pass `--modes release`.
-  - `fast-link.tsx` for a base that exports `createFastLink` but not `createClickPreparation`. Pass `--modes immediate`.
+- The fixture calls Fast Link APIs only in `fixtures/next-16/app/benchmark/bindings.tsx`. The base must export `createLinkInteraction`; comparison fails before installing or building otherwise.
 - `--case core|react|next` narrows an investigation. `--rtt MS` applies the same network delay to both revisions. Both revisions must have matching scenario sets, units, sample counts, and runner environments.
 - A valid slowdown succeeds. Invalid, incomplete, incompatible, or failed measurements fail and retain available JSON diagnostics.
 - `base.json` and `head.json` combine the five batches per revision; individual batch files retain raw measurements. `verdict.json` records success or failure and elapsed comparison time.
@@ -206,7 +203,7 @@ measured press-time navigation at revision
 | Browser workloads and correctness checks       | `fixtures/next-16/app/benchmark/lab.tsx`                                            |
 | Navigation destinations                        | `fixtures/next-16/app/benchmark/target/`, `fixtures/next-16/app/benchmark/dynamic/` |
 | Network delay                                  | `scripts/benchmarks/delay-proxy.mjs`                                                |
-| Fast Link API calls per revision               | `fixtures/next-16/app/benchmark/bindings.tsx`, `scripts/benchmarks/bindings/`       |
+| Fast Link API calls                            | `fixtures/next-16/app/benchmark/bindings.tsx`                                       |
 | Sequential measurement                         | `scripts/benchmarks/run.mjs`, `measure.mjs`, `navigation.mjs`                       |
 | Shared fixture server lifecycle                | `scripts/browser/fixture-server.mjs`                                                |
 | Browser/server reuse and report capture        | `scripts/benchmarks/session.mjs`                                                    |

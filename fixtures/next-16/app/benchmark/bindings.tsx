@@ -10,20 +10,9 @@ import {
 import { useLinkInteraction } from '@fast-link/react';
 import type { JSX, MouseEvent as ReactMouseEvent } from 'react';
 
-// The only benchmark module that calls Fast Link APIs. Revision comparisons
-// replace it with a compatible copy from scripts/benchmarks/bindings/.
+// The only benchmark module that calls Fast Link APIs.
 
 export type Mode = 'release' | 'immediate' | 'native';
-
-/** Identifies the public API these bindings exercise. */
-export const api = 'link-interaction';
-
-/** Modes this revision's public API can select. */
-export const supportedModes: readonly Mode[] = [
-  'release',
-  'immediate',
-  'native',
-];
 
 /**
  * Binds a DOM anchor so `navigate` runs once per accepted press/click pair and

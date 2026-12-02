@@ -48,18 +48,11 @@ export function createMeasurements(browser, origin, result, proxy) {
     return { context, page };
   }
 
-  /** Records the fixture's API and rejects modes it cannot select. */
+  /** Records whether the fixture's router supports release preparation. */
   async function recordFixture(page) {
     const fixture = await page.evaluate(() => ({
-      api: window.benchmark.api,
-      modes: [...window.benchmark.modes],
       preparation: window.benchmark.preparation,
     }));
-    const unsupported = modes.filter((mode) => !fixture.modes.includes(mode));
-    if (unsupported.length)
-      throw new Error(
-        `Fixture ${fixture.api} does not support: ${unsupported.join(', ')}`,
-      );
     result.fixture ??= fixture;
   }
 

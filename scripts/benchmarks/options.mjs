@@ -4,8 +4,7 @@ const CASES = new Set(['all', 'core', 'react', 'next']);
 
 /**
  * Parses a comma-separated `--modes` value in workload order; omitted means
- * every mode. Comparisons measure the same modes in both revisions, so pass
- * `--modes` when the base supports fewer.
+ * every mode. Comparisons measure the same modes in both revisions.
  */
 export function readModes(value) {
   if (value === undefined) return [...workload.modes];

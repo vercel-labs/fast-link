@@ -6,11 +6,9 @@ import { useLayoutEffect, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
 
 import {
-  api,
   BenchmarkFastLink,
   BenchmarkRegion,
   bindCore,
-  supportedModes,
   useAnchorBinding,
   type Mode,
 } from './bindings';
@@ -42,8 +40,6 @@ type Navigation = {
   suppressed: number;
 };
 type Lab = {
-  api: string;
-  modes: readonly Mode[];
   preparation: boolean;
   micro: (
     variant: 'bare' | 'core',
@@ -521,8 +517,6 @@ export function BenchmarkLab(): JSX.Element {
     const stopObserving = observeNavigation(area, events);
 
     window.benchmark = {
-      api,
-      modes: supportedModes,
       // Release preparation needs this router method from the pinned runtime.
       preparation:
         typeof (router as { experimental_prepare?: unknown })
