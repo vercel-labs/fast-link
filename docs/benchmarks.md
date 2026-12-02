@@ -23,8 +23,7 @@ pnpm benchmark --output "$results/full.json"
 ### Compare revisions
 
 Run from the head checkout. Use a disposable base checkout with compatible public
-APIs: comparison overwrites its benchmark fixture and may update workspace imports
-and lock entries.
+APIs: comparison overwrites its benchmark fixture.
 
 ```sh
 pnpm benchmark:compare --base /absolute/path/to/base-checkout --output "$results/comparison"

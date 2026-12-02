@@ -698,4 +698,12 @@ describe('comparison base API', () => {
       assertCurrentCoreApi('export { createClickPreparation } from "./b";'),
     ).toThrow('Base revision does not export createLinkInteraction');
   });
+
+  it('accepts the current core entry point', async () => {
+    const source = await readFile(
+      new URL('../../packages/core/src/index.ts', import.meta.url),
+      'utf8',
+    );
+    expect(() => assertCurrentCoreApi(source)).not.toThrow();
+  });
 });

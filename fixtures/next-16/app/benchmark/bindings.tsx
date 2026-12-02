@@ -14,16 +14,6 @@ import type { JSX, MouseEvent as ReactMouseEvent } from 'react';
 
 export type Mode = 'release' | 'immediate' | 'native';
 
-/** Identifies the public API these bindings exercise. */
-export const api = 'link-interaction';
-
-/** Modes this revision's public API can select. */
-export const supportedModes: readonly Mode[] = [
-  'release',
-  'immediate',
-  'native',
-];
-
 /**
  * Binds a DOM anchor so `navigate` runs once per accepted press/click pair and
  * the accepted click is prevented. Native mode leaves the click alone.
