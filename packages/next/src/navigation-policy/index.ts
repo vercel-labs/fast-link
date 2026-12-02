@@ -15,14 +15,14 @@ export type FastRouterProposal = Readonly<{
 }>;
 
 /**
- * Chooses App Router or document navigation synchronously without side effects.
+ * Chooses App Router or document navigation. Must be synchronous and free of
+ * side effects; put side effects in `onFastNavigate` or `onNavigate`.
  *
- * - In release mode with preparation available, called on eligible mouse press
- *   and again before navigation. A canceled click skips the second call.
- * - In immediate mode, called once on press, after `onNavigate`.
- * - Read current routing data each time. Place side effects in navigation callbacks.
- * - The application determines whether its router owns the destination.
- * - Use document navigation when ownership is foreign or unknown.
+ * - Release mode: called right after press when Next supports router
+ *   preparation, and again before navigating unless the click is canceled.
+ * - Immediate mode: called once on press, after `onNavigate`.
+ * - Read current routing data on each call.
+ * - Return document navigation unless the app's router is known to own the destination.
  * - Router decisions can override only the proposed scroll behavior.
  */
 export type FastNavigationPolicy = (
@@ -30,7 +30,7 @@ export type FastNavigationPolicy = (
   proposed: FastRouterProposal,
 ) => FastNavigationDecision;
 
-/** Navigation controls shared by Next links, regions, and the custom-renderer hook. */
+/** Navigation controls shared by `FastLink`, `FastLinkRegion`, and `useFastLink`. */
 export type NavigationOptions = {
   /**
    * `immediate` (default) navigates on press. `release` prepares right after

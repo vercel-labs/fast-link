@@ -4,8 +4,8 @@
 anchor or navigation region. Use it when an application or framework adapter
 needs its own routing policy.
 
-Its hook, `useLinkInteraction`, binds `createLinkInteraction` in `release`,
-`immediate`, or `native` mode.
+Its hook, `useLinkInteraction`, binds `createLinkInteraction` in `immediate`,
+`release`, or `native` mode.
 
 For Next.js App Router applications, use
 [`@fast-link/next`](https://github.com/vercel-labs/fast-link/tree/main/packages/next)
@@ -163,20 +163,16 @@ for matching, cancellation, and preparation errors.
 the prevented event. A region's capture handler also suppresses a click owed to
 a managed link inside it.
 
-Avoid capture-phase `stopPropagation()` on clicks above an immediate root. It
-stops the follow-up click before core can prevent it, including from a React
-ancestor's `onClickCapture` whenever the React root container contains the
-immediate root. If the source link is still mounted at release, the click then
-also performs a document navigation.
+Avoid capture-phase `stopPropagation()` on clicks above an immediate root; see
+[core](https://github.com/vercel-labs/fast-link/tree/main/packages/core#navigate-a-dom-page-on-press).
 
 ## Understand the hook lifecycle
 
 `useLinkInteraction` follows this lifecycle:
 
 - Attaching the ref creates a controller.
-- Committed options replace the controller's copied options before a caller
-  ref changed in the same commit is replaced, so input dispatched by the new
-  caller ref uses the new options.
+- Committed options apply before a caller ref changed in the same commit is
+  replaced.
 - Changing the mode keeps the element and the controller. Leaving release mode
   discards a held press without navigating. Follow-up click suppression
   survives mode, option, `href`, and same-element ref changes.
@@ -190,11 +186,9 @@ also performs a document navigation.
   - Earlier click suppression can still settle.
 - Replacing the element or unmounting destroys the controller. If the ref stays
   detached, cleanup runs after the commit.
-- When the element is replaced in the same commit as an option or caller-ref
-  change, the new controller starts with the previous commit's options and the
-  previous caller ref receives the new element. The hook's layout effect
-  replaces both later in that commit; input dispatched before then uses the
-  previous options.
+- If the element is replaced in the same commit as an option or caller-ref
+  change, input dispatched before the hook's layout effect uses the previous
+  options and caller ref.
 - Caller-ref replacement runs the old cleanup before assigning the new ref.
   Callback cleanup functions and object refs are supported.
 - Strict Mode replay and a hidden `<Activity>` destroy the controller; it is

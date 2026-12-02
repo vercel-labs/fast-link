@@ -56,7 +56,10 @@ export function registerRegionOwner(root: HTMLElement): () => void {
   return retainOwner(coordination.regionOwners, root);
 }
 
-/** Includes disabled and native controllers, whose anchors keep priority over regions. */
+/**
+ * Includes native and inactive controllers, and disabled controllers from
+ * earlier versions, whose anchors keep priority over regions.
+ */
 export function hasAnchorOwner(anchor: HTMLAnchorElement): boolean {
   return coordination.anchorOwners.has(anchor);
 }

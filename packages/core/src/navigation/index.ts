@@ -17,7 +17,8 @@ export type FastNavigationDecision = FastRouterDecision | FastDocumentDecision;
 
 /**
  * Selects and runs navigation synchronously for an accepted Fast Link intent.
- * The caller must claim the accepted interaction before calling this function.
+ * Pass only an intent a link interaction controller accepted, from `navigate`
+ * or `PreparedClick.consume()`.
  *
  * - With no policy, uses `defaultRouterDecision`.
  * - Extra decision properties are ignored. Omitted `scroll` keeps the
@@ -62,10 +63,9 @@ export function runFastNavigation(
 }
 
 /**
- * Validates and copies a synchronous decision without performing navigation or observation.
+ * Returns a frozen copy of a router or document decision without extra properties.
  *
- * @throws {TypeError} When `value` is not a valid router or document decision,
- *   including when it is a thenable.
+ * @throws {TypeError} If `value` is not a valid decision, including a thenable.
  */
 export function validateFastNavigationDecision(
   value: unknown,

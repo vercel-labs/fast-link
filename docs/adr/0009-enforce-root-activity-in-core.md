@@ -3,10 +3,12 @@
 A framework ref can detach a root and reattach it within one commit, so the
 adapter keeps the controller alive while the root is detached. Core enforces
 whether the root is active, and adapters only report it.
+
 Until the controller is destroyed it still receives input, and a guard or
 caller ref cleanup can dispatch a press while the root is detached. A detached
 root must not prepare, navigate, or arm click suppression for an owner that has let
 it go.
+
 `createLinkInteraction` accepts an optional `isActive` callback. It checks it
 before claiming a press, preparing, or arming follow-up click suppression, and
 again before an immediate press navigates or a release click is matched or

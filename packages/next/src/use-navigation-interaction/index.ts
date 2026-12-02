@@ -38,8 +38,8 @@ export type CommittedNavigation = {
  * the committed inputs, which are published before the binding updates the
  * controller or replaces a caller ref.
  *
- * @param mode Entry points pass their optional `mode` prop through unchanged;
- * this default is the only place Next selects a mode for an omitted prop.
+ * @param mode The only Next default for an omitted `mode`. Entry points pass
+ *   their prop through unchanged.
  */
 export function useNavigationInteraction<
   C extends CommittedNavigation,
@@ -78,12 +78,13 @@ export function runNavigationGuard(
 }
 
 /**
- * Accepts a release click after the entry point's own guards: runs
- * `onNavigate`, consumes the candidate, then prevents `event` and navigates
- * with routing read after the guard. A canceled or throwing guard also prevents
- * `event`. A missing or rejected candidate leaves `event` unprevented, so the
- * click stays native or Next Link navigates. The caller matches the candidate
- * and discards it afterward.
+ * Accepts a matched release click after the entry point's own guards. Runs
+ * `onNavigate`, then consumes `candidate` and navigates with current routing.
+ *
+ * - Prevents `event` when navigating, or when the guard cancels or throws.
+ * - Leaves `event` unprevented if `candidate` is missing or rejected, so the
+ *   click stays native or Next Link navigates.
+ * - The caller matches `candidate` and discards it afterward.
  */
 export function acceptReleaseClick(
   committed: RefObject<CommittedNavigation>,

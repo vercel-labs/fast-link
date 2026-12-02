@@ -11,25 +11,30 @@ Next.js modules.
 
 ## Select the integration first
 
-Apply the skill's early-navigation safety gate to each option below. An adapter
-does not make a release-time guard safe to move to pointerdown.
+Apply [Decide where early navigation fits](../SKILL.md#decide-where-early-navigation-fits)
+to each option below. An adapter does not make a release-time guard safe to
+move to pointerdown.
 
-Every entry point accepts `mode`: `release`, `immediate` (default), or
+Every entry point accepts `mode`: `immediate` (default), `release`, or
 `native`. Keep the default only when the interaction is safe to commit on press;
 otherwise select `mode="release"`, which keeps release-time cancellation, or
 `mode="native"`.
 Omitting `mode` keeps the press-time navigation of earlier versions.
 
-Don't present release mode as faster than Next Link. Preparation after press
-needs a Next version whose router provides `experimental_prepare` (from
-`16.5.0-canary.42`) and `experimental: { prepareNavigation: true }` in
-`next.config`; without that API, release mode routes at the accepted click.
-Even with preparation, release mode can save at most the part of the route
-fetch that overlaps the press, so it never saves more than the press lasts. A
-warm or prefetched route has no fetch to overlap. No published measurement
-covers release mode. Measure the target app before claiming a speed-up. Report
-what the installed version and configuration provide, and
-change the Next version or flag only with the user's agreement.
+Release mode saves less time than immediate mode. It still navigates at the
+click, so it overlaps only route work that finishes while the button is held,
+and it never saves more than the press lasts. A prefetched or cached route has
+nothing left to overlap.
+
+- Preparation needs a router that provides `experimental_prepare` (from Next
+  `16.5.0-canary.42`) and `experimental: { prepareNavigation: true }` in
+  `next.config`. Without that API, release mode routes at the accepted click
+  and is no faster than Next Link.
+- Lab results are in the
+  [root README](https://github.com/vercel-labs/fast-link#how-much-faster).
+  Measure the target app before claiming a speed-up there.
+- Report what the installed version and configuration provide. Change the Next
+  version or flag only with the user's agreement.
 
 1. **Reuse an applicable Fast Link integration.** Follow the target's aliases,
    barrels, shared packages, and usages. Verify its routing and rendering
@@ -132,13 +137,16 @@ including the `prefetch` setting. Its early path supports object `href`,
 `onNavigate` cancels before click-time policy evaluation, observation, and
 navigation. Define callback props in a Client Component.
 
-In release mode, `FastLink` navigates after the caller's `onClick`, Next Link's
-checks, and `onNavigate`; any of them can cancel. In immediate mode,
-`onNavigate` runs on press and is the only guard: an `onPointerDown` bubble
-guard or `onClick` cannot cancel navigation that already started, and the
-follow-up click stays prevented even when `onNavigate` cancels or throws. Keep
-links requiring release-time validation in release mode or opted out. `onFastNavigate` is an observer: its return value is ignored
-and navigation is still attempted if it throws. See the
+- Immediate mode: `onNavigate` runs on press and is the only guard. An
+  `onPointerDown` bubble guard or `onClick` cannot cancel navigation that
+  already started, and the follow-up click stays prevented even when
+  `onNavigate` cancels or throws.
+- Release mode: `FastLink` navigates after the caller's `onClick`, Next Link's
+  checks, and `onNavigate`; any of them can cancel.
+- Keep links requiring release-time validation in release mode or opted out.
+
+`onFastNavigate` is an observer: its return value is ignored and navigation is
+still attempted if it throws. See the
 [callback and error contract](https://github.com/vercel-labs/fast-link/tree/main/packages/next#route-links-across-application-boundaries)
 for full failure ordering.
 

@@ -21,9 +21,14 @@ export interface GestureOptions<P> {
   prepare(intent: FastLinkIntent): P | null;
 }
 
-/** A matched activation, consumed after the adapter's synchronous guards pass. */
+/** A click matched to a pending release press. Call `consume()` or `discard()` once your guards finish. */
 export interface PreparedClick<P> {
-  /** Rechecks eligibility and consumes once, without preventing the click. */
+  /**
+   * Rechecks ownership and the live link. Returns `null` if the click is no
+   * longer eligible or was already consumed or discarded. `prepared` is `null`
+   * if preparation did not run, failed, or the destination changed. Does not
+   * prevent the click.
+   */
   consume(): { intent: FastLinkIntent; prepared: P | null } | null;
   /** Discards this activation without affecting a newer gesture. */
   discard(): void;
@@ -32,7 +37,7 @@ export interface PreparedClick<P> {
 /**
  * One root's pending press, its cancellation tracking, and click matching.
  * The owning controller resolves eligible presses and root ownership; an idle
- * engine holds only its copied options.
+ * gesture holds only its copied options.
  */
 export interface ClickGesture<P> {
   /**
@@ -49,8 +54,8 @@ export interface ClickGesture<P> {
 }
 
 /**
- * Creates release mode's click gesture engine. `isOwner` rechecks the root's
- * live ownership of an anchor, including containment, before a matched click is
+ * Creates release mode's click gesture. `isOwner` rechecks the root's live
+ * ownership of an anchor, including containment, before a matched click is
  * consumed.
  */
 export function createClickGesture<P>(
@@ -100,7 +105,6 @@ export function createClickGesture<P>(
     gesture: Gesture<P>,
     intent: FastLinkIntent,
   ): void {
-    // A matched, discarded, inactive, or no longer owned gesture prepares nothing.
     if (pending !== gesture || !isActive() || !isOwner(gesture.anchor)) return;
     try {
       const prepared = options.prepare(intent);
@@ -252,7 +256,7 @@ function observeGestureCancellation<P>(
   }
 
   function onPointerUp(event: PointerEvent): void {
-    // Outside a closed shadow tree the event target is its host. Recheck inside it.
+    // At the document, events from inside the shadow tree target its host. The shadow-root listener handles them.
     if (shadow && event.composedPath().includes(shadow.host)) return;
     finishRelease(event);
   }

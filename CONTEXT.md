@@ -50,19 +50,19 @@ A managed link's priority over containing regions for its interactions.
 _Avoid_: Router ownership
 
 **Region ownership**:
-An ordinary link's closest link interaction region supplies its mode and
-navigation policy, including native mode.
+The rule that an ordinary link's closest link interaction region supplies its
+mode and navigation policy, including native mode.
 _Avoid_: Outer-first priority, inherited mode
-
-**Release mode**:
-Fast Link behavior that starts preparing right after an eligible mouse press and
-navigates on an accepted click. Releasing away cancels activation.
-_Avoid_: Pointerup mode, prepared mode
 
 **Immediate mode**:
 Fast Link behavior that navigates on an eligible mouse press, before release.
 Later release or click cancellation cannot reverse that navigation.
 _Avoid_: Fastest mode, safe mode
+
+**Release mode**:
+Fast Link behavior that starts preparing right after an eligible mouse press and
+navigates on an accepted click. Releasing away cancels activation.
+_Avoid_: Pointerup mode, prepared mode
 
 **Native mode**:
 The mode that turns off a root's acceleration and leaves navigation to ordinary

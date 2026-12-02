@@ -1,7 +1,11 @@
 import type Link from 'next/link';
 import type { ComponentPropsWithoutRef } from 'react';
 
-/** Preserves authored paths so the router applies basePath once; object URLs use the rendered search and hash. */
+/**
+ * Returns the authored path so the router applies `basePath` once. An object
+ * `href` keeps its `pathname` with the rendered search and hash, or uses the
+ * resolved URL when it sets `protocol` or `host`.
+ */
 export function getLinkDestination(
   href: ComponentPropsWithoutRef<typeof Link>['href'],
   resolvedUrl: URL,

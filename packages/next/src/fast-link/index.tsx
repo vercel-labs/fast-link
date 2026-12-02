@@ -35,7 +35,7 @@ type CommittedLink = CommittedNavigation &
  *
  * - `release` prepares right after press and navigates after the caller's
  *   `onClick`, Next Link's checks, and the caller's `onNavigate`.
- * - `immediate` (default) runs `onNavigate`, then navigates on press. The
+ * - `immediate` (default) runs `onNavigate` on press, then navigates. The
  *   follow-up click stays prevented even if `onNavigate` cancels or throws;
  *   click handlers still run if the link is still mounted.
  * - `native` leaves navigation to Next Link.
@@ -118,9 +118,8 @@ function createLinkHandlers(
       const candidate = active;
       active = null;
       try {
-        // event is Next's navigate event. Next already prevented the click, and a
-        // throwing guard ends Next's navigation, so preventing here on a throw
-        // changes nothing.
+        // `event` is Next's navigate event. Next has already prevented the
+        // click, so preventing again after a throwing guard is harmless.
         acceptReleaseClick(committed, candidate, event);
       } finally {
         candidate?.discard();

@@ -40,14 +40,15 @@ export interface LinkInteractionBinding<
 }
 
 /**
- * Binds one core link interaction controller to a React-owned root in the
- * selected mode, without rendering state.
+ * Binds a core link interaction controller to the element passed to `ref`.
+ * Renders no state.
  *
- * Changing `mode` keeps the element, the controller, and any follow-up click
- * suppression. Committed options replace the controller's copy before a caller
- * ref changed in the same commit is replaced. Reattaching the same element keeps
- * pending work, navigation is rejected while the ref is detached, and replacing
- * the element or unmounting destroys the controller.
+ * - Changing `mode` keeps the controller and any follow-up click suppression.
+ * - Each commit's options reach the controller before a changed `forwardedRef`
+ *   is replaced.
+ * - Reattaching the same element keeps pending work. Navigation is rejected
+ *   while the ref is detached.
+ * - Replacing the element or unmounting destroys the controller.
  */
 export function useLinkInteraction<P, T extends HTMLElement = HTMLElement>({
   forwardedRef = null,

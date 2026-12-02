@@ -1,13 +1,9 @@
 # ▲ @fast-link/next
 
-`FastLink`, `FastLinkRegion`, and `useFastLink` add mode-aware mouse
-navigation to App Router. By default they navigate on mouse press, as earlier
-versions did. In release mode they start preparing right after press and
-navigate on the accepted click. Preparation needs a supported Next runtime
-(see [Requirements](#requirements)); on other versions release mode routes at
-the accepted click. `FastLink` runs your `onNavigate` before navigating; in
-release mode, `onClick` runs first too. Regions and custom hooks
-[accept during click capture](#leave-one-region-link-on-its-normal-path).
+`FastLink`, `FastLinkRegion`, and `useFastLink` start App Router navigation
+work on mouse press. Each takes a `mode`: `immediate` (the default) navigates
+on press, and `release` prepares on press and navigates on the click. See
+[Choose a navigation mode](#choose-a-navigation-mode).
 
 For press timing and opt-outs, see
 [when to use Fast Link](https://github.com/vercel-labs/fast-link#when-to-use-fast-link).
@@ -27,33 +23,26 @@ Supports Node.js 22 or later, with stable Next.js 16, Next `16.5.0-canary.42`
 or a later 16.5.0 prerelease, and React 19 (`>=19 <20`).
 Requires the Next.js App Router.
 
-Early preparation requires a Next version whose router provides
-`experimental_prepare` (from `16.5.0-canary.42`), with
-`experimental: { prepareNavigation: true }` in `next.config`. Fast Link detects
-the public optional `router.experimental_prepare` API at runtime. Without that
-API, or if preparation throws, all three integrations route at the accepted
-click and apply the navigation policy as usual. If router navigation throws, Fast Link doesn't
-retry it. Immediate mode never prepares. Preparation is tested with Next
-`16.5.0-canary.65`.
-
-Preparation is experimental. Releasing away discards Fast Link's prepared
-navigation but doesn't abort the route request Next already started.
+Release mode prepares on press only when the router provides
+`experimental_prepare` (from Next `16.5.0-canary.42`) and `next.config`
+sets `experimental: { prepareNavigation: true }`. Fast Link detects the API at
+runtime. Without it, or if preparation throws, release mode routes at the
+accepted click, with no speed gain. Preparation is experimental and tested
+with Next `16.5.0-canary.65`.
 
 ### Soft-navigation reporting in Chrome
 
-In Chrome 158, release-mode navigations are reported as soft navigations from
-Next `16.5.0-canary.63` (tested with `16.5.0-canary.65`), whose React runs
-Suspense pings in the async context of the render that suspended. With
-prepared navigation on `16.5.0-canary.42` through `canary.62`, Chrome 157 and
-158 don't report a release-mode navigation that commits while the prepared
-response is still streaming, for example when the destination is slow.
-Monitoring tools that rely on soft navigations can then attribute later CLS
-and INP to the previous page.
+- Immediate mode: Chrome doesn't report these navigations, because they start
+  on press, before the click where Chrome starts tracking one.
+- Release mode: Chrome 158 reports these navigations as soft navigations with
+  Next `16.5.0-canary.63` or later (tested with `16.5.0-canary.65`). With
+  preparation on `16.5.0-canary.42` through `canary.62`, Chrome 157 and 158
+  miss a navigation that commits while the prepared response is still
+  streaming, such as a slow destination.
 
-Chrome doesn't report immediate-mode navigations as soft navigations, because
-immediate mode navigates on press, before the click where Chrome starts
-tracking one. When monitoring relies on soft-navigation reporting, select
-`mode="release"`; see the versions above.
+When Chrome misses a soft navigation, monitoring tools can attribute later CLS
+and INP to the previous page. If monitoring relies on this reporting, use
+release mode on a version listed above.
 
 ## Install the package
 
@@ -76,45 +65,78 @@ is included at `skills/fast-link/SKILL.md`.
 
 Every interface accepts `mode`:
 
-| Mode                  | Behavior                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------ |
-| `release`             | Prepare after mouse press; navigate on the accepted click. Releasing away cancels.         |
-| `immediate` (default) | Navigate on mouse press, before release. Releasing away or a later click cannot cancel it. |
-| `native`              | Leave navigation to Next Link or the renderer, including client routing. No forced reload. |
+| Mode                  | Behavior                                                                             | Speed gain                                     |
+| --------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `immediate` (default) | Navigates on mouse press. Releasing away or a later click can't cancel it.           | The whole press, on every route                |
+| `release`             | Prepares after mouse press; navigates on the accepted click. Releasing away cancels. | Only route work that finishes during the press |
+| `native`              | Leaves navigation to Next Link or the renderer, including client routing.            | None                                           |
 
 ```tsx
-<FastLink href="/pricing" mode="release">Prepare after press, navigate on click</FastLink>
 <FastLink href="/pricing">Navigate on press</FastLink>
+<FastLink href="/pricing" mode="release">Prepare after press, navigate on click</FastLink>
 <FastLink href="/pricing" mode="native">Ordinary Next Link behavior</FastLink>
 ```
 
-Both accelerated modes leave touch, pen, keyboard, and modified input native.
-Sites requiring WCAG Level A or AA conformance should not use immediate mode,
-the default; select `mode="release"` or `mode="native"`. Release mode keeps
-release-time cancellation, but opting in doesn't by itself establish
-conformance.
+Release mode saves less because it still navigates at the click: a prefetched
+or cached route has nothing left to overlap. Without
+[preparation support](#requirements), it gains nothing. See the
+[lab measurements](https://github.com/vercel-labs/fast-link#how-much-faster).
 
-In immediate mode, `onNavigate` runs on press, before policy and navigation,
-and can cancel it with `preventDefault()`. Click handlers cannot: the
-follow-up click is default-prevented, even when `onNavigate` cancels or
-throws, and still propagates. Regions have no press guard; opt a link out with
-`data-no-fast-link` when it needs one.
+### Which mode to use
 
-Avoid capture-phase `stopPropagation()` on clicks above immediate links. It
-stops the follow-up click before Fast Link can prevent it, including from a
-React ancestor's `onClickCapture`, because the App Router hydrates on
-`document`. If the source link is still mounted at release, the click then
-also performs a document navigation.
+Decide by what the link does first, then by how its destination loads:
 
-Changing `mode` keeps the element and does not remount the link. Leaving
-release mode while a button is held discards preparation; the later click uses
-ordinary routing. A click owed suppression by an earlier immediate press stays
-suppressed in every mode.
+- `native`: links that perform actions, such as submitting, purchasing,
+  deleting, or signing out, and links that open UI, download files, or need URL
+  dragging.
+- `release`: links where releasing away must cancel, for example for WCAG Level
+  A or AA; links with click handlers that must run before navigating; apps that
+  rely on Chrome's soft-navigation reporting; and links to routes that usually
+  aren't prefetched, such as dynamic or slow pages, where it saves about as much
+  as immediate mode.
+- `immediate`: plain navigation links to prefetched or static pages where
+  pressing is enough to commit, such as navigation menus, docs sidebars, and
+  pagination. These are the only routes where it's faster than release mode.
+
+Release mode needs [preparation support](#requirements). Without it, release
+mode is no faster than Next Link, so choose between `immediate` and `native`.
+
+Every mode leaves touch, pen, keyboard, and modified input native. Changing
+`mode` doesn't remount the link.
+
+### Immediate mode tradeoffs
+
+- Releasing away can't cancel navigation. Sites that need WCAG Level A or AA
+  conformance should use `release` or `native`; see the
+  [accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
+- `onNavigate` runs on press, before policy and navigation, and can cancel with
+  `preventDefault()`. Click handlers can't, because they run after navigation
+  starts.
+- The follow-up click is default-prevented, even when `onNavigate` cancels or
+  throws, and still propagates.
+- Regions have no press guard. Add `data-no-fast-link` to a region link that
+  needs one.
+- Avoid capture-phase `stopPropagation()` on clicks above immediate links,
+  including a React ancestor's `onClickCapture` (the App Router hydrates on
+  `document`). It stops the follow-up click before Fast Link can prevent it, so
+  a link still mounted at release also performs a document navigation.
+- Chrome doesn't report these navigations as soft navigations; see
+  [soft-navigation reporting](#soft-navigation-reporting-in-chrome).
+
+### Release mode tradeoffs
+
+- The speed gain is smaller, as described above.
+- `FastLink` runs your `onClick`, Next Link's checks, and your `onNavigate`
+  before navigating. Regions and `useFastLink`
+  [accept during click capture](#leave-one-region-link-on-its-normal-path), so
+  child click handlers can't cancel.
+- Releasing away discards Fast Link's prepared navigation but doesn't abort the
+  route request Next already started.
+- Release mode alone doesn't establish WCAG conformance.
 
 ### Migrate from `enabled`
 
-`mode` replaces `enabled`. Omitting `mode` keeps the press-time navigation of
-earlier versions. Opt into release mode with `mode="release"`.
+`mode` replaces `enabled`. Omitting `mode` keeps press-time navigation.
 
 | Before               | After                                    |
 | -------------------- | ---------------------------------------- |
@@ -166,16 +188,11 @@ export default function Navigation() {
 }
 ```
 
-In release mode, regions prepare after press and
-[accept during click capture](#leave-one-region-link-on-its-normal-path).
-
-- Use `FastLink` for per-link options. It keeps its own options and policy inside
-  a region.
+- Use `FastLink` for per-link options. It keeps its own mode, options, and
+  policy inside a region.
 - Regions cannot read Next Link options from ordinary rendered anchors.
-- An ordinary link uses its closest region's mode and policy, including a
-  native region. An accelerated inner region works inside a native one.
-  Regions bound with core `createLinkInteraction` or React
-  `useLinkInteraction` follow the same rule.
+- An ordinary link uses its closest region's mode and policy, so an
+  accelerated region works inside a native one.
 - Server Components can pass the link subtree as children.
 - The wrapper is a `display: contents` div, with no layout box.
   Keep a semantic element such as `nav` inside it.
@@ -232,21 +249,18 @@ export function AccountLink() {
 
 ## Understand navigation and click behavior
 
-- API routes or another application's pages: choose an explicit routing policy
-  or opt out. See [application boundaries](#route-links-across-application-boundaries).
+### Release-mode navigation
 
-The rest of this section describes release mode. When preparation is
-available, Fast Link checks the navigation policy in the task after an eligible
-mouse press. If it chooses App Router navigation, Fast Link prepares the
-destination without changing the URL, history, or page content. A click
-accepted before that task routes without preparation.
+When preparation is available, Fast Link checks the navigation policy in the
+task after an eligible mouse press. If the policy chooses App Router
+navigation, Fast Link prepares the destination without changing the URL,
+history, or page content. A click accepted before that task routes without
+preparation.
 
-On click, `FastLink` runs your `onClick`, Next Link's checks, and your `onNavigate`.
-Either callback can cancel navigation.
-
-Navigation uses the latest policy, history, scroll, and transition options.
-Fast Link reuses preparation only when the router and destination still match.
-Changing a callback alone does not discard preparation.
+On click, `FastLink` runs your `onClick`, Next Link's checks, and your
+`onNavigate`; either callback can cancel. Navigation then uses the latest
+policy, history, scroll, and transition options. Fast Link reuses preparation
+only when the router and destination still match.
 
 | Condition                                                  | Navigation                                                                                                     |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -259,9 +273,11 @@ Changing a callback alone does not discard preparation.
   selected decision before navigation is attempted.
 - Policy cannot cancel navigation or rewrite the router destination or history
   method.
-- All three integrations discard preparation on release away, drag, cancellation, root
-  replacement, or unmount. A click stopped before Next Link's handler retains
-  browser default behavior unless the stopping handler also prevents default.
+- Release away, drag, cancellation, root replacement, and unmount discard
+  preparation. A click stopped before Next Link's handler keeps the browser's
+  default navigation unless the stopping handler also prevents default.
+
+### Input that stays native
 
 Native behavior remains for:
 
@@ -271,15 +287,6 @@ Native behavior remains for:
 
 See core's [eligibility rules](https://github.com/vercel-labs/fast-link/tree/main/packages/core#know-which-interactions-fast-link-accepts).
 Use `mode="native"` to keep normal link behavior.
-
-Other integration rules:
-
-- Keyboard and touch activation skip `navigationPolicy`; preserve the
-  application's normal routing for those inputs.
-- `as` and `legacyBehavior` are not supported props. Custom renderers must expose
-  an anchor ref and supply `href`.
-- Committed updates preserve valid preparation. Removing or replacing the root
-  destroys the old controller.
 
 ### Pending state
 
@@ -344,10 +351,10 @@ uses the region policy, while `AppLink` uses its own policy and Link options.
 Policies must be synchronous and side-effect-free, and must read current
 metadata on each call:
 
+- Immediate calls it once on press, after `onNavigate`.
 - Release calls the policy in the task after an eligible press when preparation
   is available and the click has not been accepted yet, and again after
   accepted-click guards.
-- Immediate calls it once on press, after `onNavigate`.
 - Native never calls it.
 
 Move analytics, state updates, and other effects to `onNavigate` or
@@ -397,17 +404,19 @@ export const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(
 );
 ```
 
-In release mode the hook prepares after press and
-[accepts during click capture](#leave-one-region-link-on-its-normal-path) after the supplied `onClickCapture` and
-`onNavigate` guards. If a guard changes the mode, or the anchor's ownership or
-attachment changes before acceptance, the hook leaves the click to the
-renderer, which runs its own guards again. In immediate mode the hook runs
-`onNavigate` and navigates on press; `onClickCapture` then sees the prevented
-follow-up click.
+In immediate mode the hook runs `onNavigate` and navigates on press. In
+release mode the hook prepares after press and
+[accepts during click capture](#leave-one-region-link-on-its-normal-path),
+after the supplied `onClickCapture` and `onNavigate` guards. If a guard changes
+the mode, the anchor's ownership, or its attachment before acceptance, the hook
+leaves the click to the renderer.
 
-The renderer must forward both bindings to its anchor. Pass its capture handler
-into the hook and spread the bindings last so that handler runs before acceptance.
-The renderer must honor `defaultPrevented` and retain its native activation path.
+The renderer must:
+
+- Forward both bindings to its anchor. Pass its capture handler into the hook
+  and spread the bindings last, so that handler runs before acceptance.
+- Honor `defaultPrevented` and keep its native activation path.
+
 Add `onFastNavigate` to maintain application pending state when route-level
 loading UI is not enough.
 
@@ -417,7 +426,7 @@ loading UI is not enough.
 
 | Option             | Type                         | Default       | Behavior                                                 |
 | ------------------ | ---------------------------- | ------------- | -------------------------------------------------------- |
-| `mode`             | `LinkMode`                   | `'immediate'` | `'release'`, `'immediate'`, or `'native'`                |
+| `mode`             | `LinkMode`                   | `'immediate'` | `'immediate'`, `'release'`, or `'native'`                |
 | `navigationPolicy` | `FastNavigationPolicy`       | None          | Pure classification of App Router or document navigation |
 | `onFastNavigate`   | `(intent, decision) => void` | None          | Observes the frozen decision before navigation           |
 
