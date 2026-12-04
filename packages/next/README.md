@@ -490,6 +490,11 @@ would take without policy:
 | `method`       | `'push' \| 'replace'`  | The proposed history method         |
 | `scroll`       | `boolean \| undefined` | The proposed scroll behavior        |
 
+`intent.url` is the resolved URL, including any base path. A region's
+`destination` removes its `basePath`: with `basePath="/docs"`, a link to
+`/docs/overview?tab=1` proposes `/overview?tab=1`. A `FastLink` or
+`useFastLink` destination is its authored `href`.
+
 | Decision                                  | Action                                                       |
 | ----------------------------------------- | ------------------------------------------------------------ |
 | `{ kind: 'router' }`                      | Use the proposed route and scroll behavior                   |

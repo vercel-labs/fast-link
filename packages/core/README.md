@@ -173,6 +173,9 @@ It leaves these interactions to the browser:
   `textarea`, or an element with a `button` role token
 - An anchor or descendant with `data-no-fast-link`
 - Keyboard activation
+- A `pointerdown` that an earlier listener prevented, or stopped before it
+  reached the root. The root listens in the capture phase. React listens at
+  its root container, so a descendant's `onPointerDownCapture` runs first.
 
 An accepted native event is claimed so nested roots, including separately
 bundled copies of core, navigate once.
