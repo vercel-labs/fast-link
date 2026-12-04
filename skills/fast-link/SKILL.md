@@ -59,11 +59,13 @@ leaves to you.
   synchronous: a Promise is an invalid decision and falls back to document
   navigation. `useLinkStatus().pending` does not update for Fast Link
   navigations.
-- **Custom renderers**: pass the caller's `onClickCapture`, `onNavigate`, and
-  ref (as `forwardedRef`) into `useFastLink` and spread its bindings last. If
-  the renderer is not Next Link, keep client routing for keyboard, touch, and
-  modified clicks with an `onClick` that honors `defaultPrevented` and
-  modifier keys before calling the router, or state the loss.
+- **Custom renderers**: render the custom anchor directly; do not wrap it in
+  `next/link` with `legacyBehavior`. Pass the caller's `onClickCapture`,
+  `onNavigate`, and ref (as `forwardedRef`) into `useFastLink`, and spread the
+  hook's bindings after the caller's props. If the renderer is not Next Link,
+  keep client routing for keyboard, touch, and modified clicks with an
+  `onClick` that honors `defaultPrevented` and modifier keys before calling
+  the router, or state the loss.
 - **Regions**: `FastLinkRegion` renders a `display: contents` div, so place it
   where a div is valid HTML, not directly inside `ul`, `ol`, `table`, or `p`.
   Pass the app's `basePath`.
