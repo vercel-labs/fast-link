@@ -4,9 +4,9 @@ Read this for plain DOM integration or an application-owned navigation adapter.
 For Next.js targets, first follow the [Next.js selection steps](next.md) to
 identify the application entry point and supported integration.
 
-The installed READMEs, `node_modules/@fast-link/core/README.md` and
-`node_modules/@fast-link/react/README.md`, have the full API, event ordering,
-and failure behavior.
+For API, event ordering, or failure behavior this reference does not cover,
+check the installed READMEs, `node_modules/@fast-link/core/README.md` and
+`node_modules/@fast-link/react/README.md`.
 
 ## Plain DOM
 

@@ -1,6 +1,6 @@
 ---
 name: fast-link
-description: Fast Link early mouse navigation for links. Integrate, migrate, troubleshoot, or review it when Fast Link is named, when the project uses or is adopting @fast-link/next, @fast-link/react, or @fast-link/core, or when asked to start link navigation on mouse press (pointerdown). General navigation performance requests alone are outside this skill's scope.
+description: Fast Link early mouse navigation for links. Integrate, migrate, troubleshoot, or review it when Fast Link is named, when the project uses or is adopting @fast-link/next, @fast-link/react, or @fast-link/core, or when explicitly asked to navigate links on mouse press (pointerdown or mousedown). Touch input, prefetching, and general navigation performance requests alone are outside this skill's scope.
 license: MIT
 ---
 
@@ -14,8 +14,9 @@ link or region selects a `mode`:
   Releasing away cancels.
 - `native`: ordinary link behavior, including client routing.
 
-The installed package's README, CHANGELOG, and types take precedence over this
-skill.
+Where the installed package's types or docs disagree with this skill, follow
+the package. Open its README only for an option or behavior this skill does
+not cover.
 
 ## Inspect the consumer
 
@@ -95,8 +96,8 @@ Add a navigation policy only for a demonstrated routing requirement.
 
 - Touch, pen, keyboard, modified and non-primary clicks, downloads, external
   URLs, non-`_self` targets, hash-only links, nested controls, and non-link
-  roles stay on their normal path. The core README's eligibility rules have
-  the exact checks.
+  roles stay on their normal path. For a case not listed here, the core
+  README's eligibility rules have the exact checks.
 - Release mode navigates only on the accepted click; the adapter prevents that
   click after accepting it.
 - After immediate navigation, the follow-up click is default-prevented but

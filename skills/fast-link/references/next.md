@@ -7,10 +7,9 @@ is outside `@fast-link/next`'s support; retain its existing navigation while
 establishing a supported integration.
 
 Import public exports from `@fast-link/next`; Fast Link needs no private
-Next.js modules. The installed README
-(`node_modules/@fast-link/next/README.md`) has the full API, lab
-measurements, and failure ordering; check it before using options not covered
-here.
+Next.js modules. Before using an option this reference does not cover, check
+the installed README (`node_modules/@fast-link/next/README.md`), which has the
+full API, lab measurements, and failure ordering.
 
 Every entry point accepts `mode`, and omitting it keeps the press-time
 navigation of earlier versions. Choose each link's mode with
@@ -67,7 +66,8 @@ export function Navigation() {
 
 A Server Component can pass the subtree as children. The region renders a
 `display: contents` div; retain a semantic element such as `nav` inside it.
-Keep the wrapper in a position where a div is valid HTML.
+Keep the wrapper where a div is valid HTML: not directly inside `ul`, `ol`,
+`table`, or `p`. Wrap the list instead of its items.
 
 `FastLinkRegion` leaves prefetching to its child links. Each Next Link keeps
 its native prefetch behavior and its own `prefetch` setting.
