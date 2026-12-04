@@ -11,11 +11,12 @@ root take every interaction. Core decides one owner per link instead:
 - An ordinary link takes both its mode and its navigation policy from its
   closest region. A native inner region blocks acceleration by any containing
   region, an accelerated inner region re-enables it inside a native one, and no
-  outer policy takes over when the closest region is native.
+  outer policy takes over when the closest region is native. Copies older than
+  0.1.0 keep outside-in precedence; see [Mixed versions](#mixed-versions).
 
 Every link interaction root registers at creation, in every mode: an anchor
 root as a managed link, any other root as a region. A root owns an anchor when
-the anchor is the root, or when the anchor has no managed controller and no
+the anchor is the root, or when the anchor is not a managed link and no
 registered region lies between it and the root. Core checks ownership before
 any preparation, policy call, or event claim, and again after an immediate
 guard and before a release click is consumed. A root that loses does no work
@@ -35,33 +36,38 @@ under `Symbol.for('@fast-link/core/coordination')`. The internal
 [coordination module](../../packages/core/src/coordination/index.ts) owns its
 keys, types, and initialization:
 
-| Field                | Meaning                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `anchorOwners`       | Live controller count for each managed anchor, in any mode, including disabled controllers from older versions. |
-| `pendingClickOwners` | Callback that consumes an anchor's pending follow-up click.                                                     |
-| `suppressedClicks`   | Click events already consumed during capture.                                                                   |
-| `handledEvents`      | Accepted presses, including non-extensible events.                                                              |
-| `regionOwners`       | Live link interaction controller count for each containing root, in any mode.                                   |
-
-The registry and handled-event marker are internal contracts between
-independently bundled versions:
-
-- Every version uses the same keys and reuses the existing registry object and
-  collection instances. Separate registries would lose shared ownership,
-  suppression, and deduplication.
-- A compatible addition initializes its missing field on the existing registry
-  before use, and preserves existing field names and meanings, callback
-  behavior, and live ownership and suppression state.
-- A schema addition must include mixed-version tests through public
-  controllers, with versions loaded in either order. Both orders preserve
-  anchor ownership, pending click suppression, and event deduplication,
-  including for non-extensible events.
-- An incompatible change needs an explicit plan for versions to coexist,
-  including non-extensible events that rely on `handledEvents`.
+| Field                | Meaning                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `anchorOwners`       | Live controller count for each managed link's anchor, in any mode, including disabled controllers from older versions. |
+| `pendingClickOwners` | Callback that consumes an anchor's pending follow-up click.                                                            |
+| `suppressedClicks`   | Click events already consumed during capture.                                                                          |
+| `handledEvents`      | Accepted presses, including non-extensible events.                                                                     |
+| `regionOwners`       | Live link interaction controller count for each region, in any mode.                                                   |
 
 Controllers own registration and cleanup. Ownership counts end when the last
 controller for a root is destroyed, and the weak collections keep no anchors
 or events alive.
+
+### Change the registry
+
+The registry and the handled-event marker are internal contracts between
+separately bundled copies. A registry change is complete when:
+
+- Every copy uses the same keys and reuses the existing registry object and
+  collection instances. Separate registries would lose shared ownership,
+  suppression, and deduplication.
+- A field addition initializes its field on an existing registry that lacks
+  it, before first use, and leaves existing field names, meanings, callback
+  behavior, and live ownership and suppression state unchanged.
+- The [link interaction tests](../../packages/core/src/link-interaction/index.test.ts)
+  cover a field addition through public controllers in both load orders: a
+  registry seeded in the earlier shape before the new copy loads, and a second
+  copy, imported after `vi.resetModules()`, reusing the registry the new copy
+  created. Each order asserts anchor ownership, pending click suppression, and
+  event deduplication, including for a non-extensible event.
+- An incompatible change, such as renaming or repurposing a field, updates this
+  ADR in the same change with how old and new copies coexist, including
+  non-extensible events that rely on `handledEvents`.
 
 ## Mixed versions
 

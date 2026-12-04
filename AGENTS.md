@@ -1,8 +1,13 @@
 # Fast Link agent instructions
 
 Fast Link is a pnpm and Turborepo monorepo with three public packages.
-Use `CONTEXT.md` for project terms and `docs/adr/` for accepted architecture
-decisions.
+Use `CONTEXT.md` for project terms. Before changing package boundaries, a
+navigation mode, navigation policy, Next routing, link ownership, or root
+activity, open its decision from the [ADR index](docs/adr/README.md). A change
+to the coordination registry needs the mixed-version tests in
+[ADR 0005](docs/adr/0005-coordinate-link-ownership.md#change-the-registry).
+Each ADR describes the current decision; when a change alters it, edit that ADR
+in place in the same change.
 
 When adding, changing, running, or interpreting benchmarks, read `docs/benchmarks.md`.
 
@@ -21,8 +26,9 @@ When adding tests or changing test/CI configuration, follow
 - Keep the production fixture on a pinned Next.js version within
   `packages/next`'s peer range.
 
-When changing a public contract, review affected package and root READMEs and
-`skills/fast-link/` references against the source, and update stale guidance.
+When changing a public contract or a decision recorded in `docs/adr/`, review
+affected package and root READMEs, the ADR, and `skills/fast-link/` references
+against the source, and update stale guidance.
 
 ## Script organization
 
@@ -40,9 +46,11 @@ A single script unrelated to existing groups may stay directly under `scripts/`.
   `controller.update()`, which replaces every option without clearing a pending
   follow-up pointer click.
 - `createLinkInteraction` requires an explicit mode: `release`, `immediate`, or
-  `native`. Mode changes keep the controller and any follow-up click
-  suppression. Its regions register at creation, and an ordinary link belongs
-  to its closest region; managed anchors keep priority over every region.
+  `native`; see [ADR 0002](docs/adr/0002-navigation-modes.md). Mode changes
+  keep the controller and any follow-up click suppression. Its regions register
+  at creation, and an ordinary link belongs to its closest region; managed
+  links keep priority over every region. See
+  [ADR 0005](docs/adr/0005-coordinate-link-ownership.md).
 - Next applies the `immediate` default once, binds every entry point through
   `useLinkInteraction`, and constructs only the selected mode's callbacks.
   `FastLink` accepts a release click in Next Link's `onNavigate`; regions and
@@ -51,14 +59,14 @@ A single script unrelated to existing groups may stay directly under `scripts/`.
 - `createFastLink` and React `useFastLink` were removed in 0.1.0. Do not
   restore them, `as`, `legacyBehavior`, or optional-href and non-anchor custom
   hooks.
-- Core accepts only primary mouse pointerdown. Touch and pen remain native
-  because gesture intent is unknown when contact begins.
+- Core accepts only primary mouse pointerdown. Touch and pen remain native;
+  ADR 0002 explains why.
 - Core prevents only the pointer-generated click that follows a press accepted
   in immediate mode, including one whose guard cancels or throws. In release
   mode, the adapter prevents the click after accepting it; capture adapters
   also prevent it when their `onNavigate` guard cancels or throws. Keyboard
   clicks remain native, and prevented clicks continue to propagate.
-- Core marks accepted native events so nested roots and separately bundled core
+- Core marks accepted presses so nested roots and separately bundled core
   copies navigate once. Preserve both the symbol marker and shared `WeakSet` fallback.
 
 ## Verification

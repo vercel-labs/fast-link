@@ -5,14 +5,27 @@ adapter keeps the controller alive while the root is detached. Core enforces
 whether the root is active, and adapters only report it.
 
 Until the controller is destroyed it still receives input, and a guard or
-caller ref cleanup can dispatch a press while the root is detached. A detached
-root must not prepare, navigate, or arm click suppression for an owner that has let
-it go.
+caller ref cleanup can dispatch a press while the root is detached. A press on
+a detached root stays native: core claims, prepares, navigates, and arms click
+suppression only while the root is active.
 
 `createLinkInteraction` accepts an optional `isActive` callback. It checks it
 before claiming a press, preparing, or arming follow-up click suppression, and
 again before an immediate press navigates or a release click is matched or
 consumed. The React root binding passes its `isAttached` check.
+
+- Any framework adapter gets correct ordering by reporting attachment.
+- `isActive` is an optional third parameter that defaults to always active. It
+  sits outside `options` because `update()` replaces options, while the adapter
+  reports attachment for the controller's lifetime.
+- A press on a detached root stays native. The root keeps its region
+  ownership, so containing regions leave the link native too; see
+  [link ownership](./0005-coordinate-link-ownership.md).
+- Suppression armed before detachment still applies and settles as usual.
+- A guard that detaches the root cancels immediate navigation, and its
+  follow-up click stays suppressed, as with a guard that returns `false`.
+
+## Alternative considered
 
 An adapter wrapper that rejects core's callbacks while detached cannot order
 this correctly. Immediate mode arms follow-up click suppression before it calls
@@ -21,17 +34,6 @@ late: every immediate press on a detached root suppresses its own follow-up
 click, and nothing navigates. The wrapper would also make each adapter depend
 on the selected [mode](./0002-navigation-modes.md). Core already owns
 eligibility, event ordering, and suppression.
-
-- Any framework adapter gets correct ordering by reporting attachment.
-- `isActive` is an optional third parameter that defaults to always active. It
-  sits outside `options` because `update()` replaces options, while the owner
-  reports attachment for the controller's lifetime.
-- A press on a detached root stays native. The root keeps its region
-  ownership, so containing regions leave the link native too; see
-  [link ownership](./0005-coordinate-link-ownership.md).
-- Suppression armed before detachment still applies and settles as usual.
-- A guard that detaches the root cancels immediate navigation, and its
-  follow-up click stays suppressed, as with a guard that returns `false`.
 
 Implementation: [link interaction](../../packages/core/src/link-interaction/index.ts),
 its [gesture engine](../../packages/core/src/link-interaction/click-gesture.ts),
