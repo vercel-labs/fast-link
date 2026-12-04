@@ -6,17 +6,21 @@
 
 import { act, fireEvent, render } from '@testing-library/react';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
-import { pointerDown, router, captureErrors } from '../testing';
+import { pointerDown, router, captureErrors, trackListeners } from '../testing';
 import { FastLink } from './index';
 
 describe('FastLink', () => {
   it('starts accepted navigation once and preserves the pre-base-path string', () => {
     const { getByRole } = render(
-      <FastLink href="/pricing?from=nav#plans">Pricing</FastLink>,
+      <FastLink mode="release" href="/pricing?from=nav#plans">
+        Pricing
+      </FastLink>,
     );
 
     pointerDown(getByRole('link'));
+    fireEvent.click(getByRole('link'), { detail: 1 });
 
     expect(router.push).toHaveBeenCalledExactlyOnceWith(
       '/pricing?from=nav#plans',
@@ -30,6 +34,7 @@ describe('FastLink', () => {
   it('uses replace, scroll, and transition types', () => {
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href="/pricing"
         replace
         scroll={false}
@@ -40,6 +45,7 @@ describe('FastLink', () => {
     );
 
     pointerDown(getByRole('link'));
+    fireEvent.click(getByRole('link'), { detail: 1 });
 
     expect(router.replace).toHaveBeenCalledExactlyOnceWith('/pricing', {
       scroll: false,
@@ -51,6 +57,7 @@ describe('FastLink', () => {
   it('keeps an object pathname while using the validated query and hash', () => {
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href={{ pathname: '/caf%C3%A9', query: { ref: 'a b' }, hash: 'menu' }}
       >
         Café
@@ -58,6 +65,7 @@ describe('FastLink', () => {
     );
 
     pointerDown(getByRole('link'));
+    fireEvent.click(getByRole('link'), { detail: 1 });
 
     expect(router.push).toHaveBeenCalledWith(
       '/caf%C3%A9?ref=a+b#menu',
@@ -69,6 +77,7 @@ describe('FastLink', () => {
     const order: string[] = [];
     const { getByRole } = render(
       <FastLink
+        mode="release"
         href="/pricing"
         onNavigate={(event) => {
           order.push('onNavigate');
@@ -81,19 +90,28 @@ describe('FastLink', () => {
     );
 
     const anchor = getByRole('link');
-    pointerDown(anchor);
-    const click = fireEvent.click(anchor, { detail: 1 });
+    const listeners = trackListeners();
+    let click: boolean;
+    try {
+      pointerDown(anchor);
+      click = fireEvent.click(anchor, { detail: 1 });
+      // The canceled click discards preparation and its cancellation listeners.
+      expect(listeners.live()).toEqual([]);
+    } finally {
+      listeners.restore();
+    }
 
     expect(order).toEqual(['onNavigate']);
     expect(router.push).not.toHaveBeenCalled();
     expect(click).toBe(false);
   });
 
-  it('suppresses the follow-up click while preserving click handlers and bubbling', () => {
+  it('navigates after click handlers while preserving bubbling', () => {
     const events: string[] = [];
     const { getByRole } = render(
       <div onClick={() => events.push('parent')}>
         <FastLink
+          mode="release"
           href="/pricing"
           onClick={() => events.push('click')}
           onNavigate={() => events.push('navigate')}
@@ -109,7 +127,7 @@ describe('FastLink', () => {
     const allowed = fireEvent.click(anchor, { detail: 1 });
 
     expect(allowed).toBe(false);
-    expect(events).toEqual(['navigate', 'fast', 'click', 'parent']);
+    expect(events).toEqual(['click', 'navigate', 'fast', 'parent']);
     expect(router.push).toHaveBeenCalledTimes(1);
   });
 
@@ -121,7 +139,9 @@ describe('FastLink', () => {
     'leaves %s pointer input to Link',
     (_name, pointerType, input) => {
       const { getByRole } = render(
-        <FastLink href="/pricing">Pricing</FastLink>,
+        <FastLink mode="release" href="/pricing">
+          Pricing
+        </FastLink>,
       );
 
       pointerDown(getByRole('link'), pointerType, input);
@@ -131,13 +151,12 @@ describe('FastLink', () => {
   );
 
   it.each([
-    ['disabled', { enabled: false }],
-    ['as', { as: '/display' }],
+    ['native', { mode: 'native' as const }],
     ['external', { href: 'https://other.example/pricing' }],
     ['hash', { href: '#pricing' }],
   ])('leaves %s links to Link', (_name, props) => {
     const { getByRole } = render(
-      <FastLink href="/pricing" {...props}>
+      <FastLink mode="release" href="/pricing" {...props}>
         Pricing
       </FastLink>,
     );
@@ -147,22 +166,25 @@ describe('FastLink', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('updates props without losing pending click suppression', () => {
+  it('uses current props at click after a destination update', () => {
     const { getByRole, rerender } = render(
-      <FastLink href="/first">First</FastLink>,
+      <FastLink mode="release" href="/first">
+        First
+      </FastLink>,
     );
     const anchor = getByRole('link');
     pointerDown(anchor);
 
-    rerender(<FastLink href="/second">Second</FastLink>);
+    rerender(
+      <FastLink mode="release" href="/second">
+        Second
+      </FastLink>,
+    );
     const allowed = fireEvent.click(anchor, { detail: 1 });
     pointerDown(anchor);
 
     expect(allowed).toBe(false);
-    expect(router.push.mock.calls.map(([href]) => href)).toEqual([
-      '/first',
-      '/second',
-    ]);
+    expect(router.push.mock.calls.map(([href]) => href)).toEqual(['/second']);
   });
 
   it('uses committed navigation props before parent layout effects run', () => {
@@ -175,11 +197,13 @@ describe('FastLink', () => {
         if (href === '/second' && anchor.current) {
           expect(anchor.current.getAttribute('href')).toBe('/docs/second');
           pointerDown(anchor.current);
+          fireEvent.click(anchor.current, { detail: 1 });
         }
       }, [href]);
 
       return (
         <FastLink
+          mode="release"
           href={href}
           replace={replace}
           ref={anchor}
@@ -201,9 +225,10 @@ describe('FastLink', () => {
     });
   });
 
-  it('preserves the follow-up click when an inline ref changes on rerender', () => {
+  it('keeps the gesture when an inline ref changes on rerender', () => {
     const { getByRole, rerender } = render(
       <FastLink
+        mode="release"
         href="/first"
         ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
       >
@@ -215,6 +240,7 @@ describe('FastLink', () => {
 
     rerender(
       <FastLink
+        mode="release"
         href="/second"
         ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
       >
@@ -225,7 +251,7 @@ describe('FastLink', () => {
 
     expect(allowed).toBe(false);
     expect(router.push).toHaveBeenCalledExactlyOnceWith(
-      '/first',
+      '/second',
       expect.anything(),
     );
   });
@@ -235,6 +261,7 @@ describe('FastLink', () => {
       const [count, setCount] = useState(0);
       return (
         <FastLink
+          mode="release"
           href="/pricing"
           ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
           onFastNavigate={() => setCount((value) => value + 1)}
@@ -275,7 +302,7 @@ describe('FastLink', () => {
       events.push('second null');
     };
     const { getByRole, rerender, unmount } = render(
-      <FastLink href="/first" ref={firstRef}>
+      <FastLink mode="release" href="/first" ref={firstRef}>
         First
       </FastLink>,
     );
@@ -284,6 +311,7 @@ describe('FastLink', () => {
 
     rerender(
       <FastLink
+        mode="release"
         href="/second"
         ref={secondRef}
         replace
@@ -304,7 +332,7 @@ describe('FastLink', () => {
       'second cleanup',
     ]);
     expect(allowed).toBe(false);
-    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledExactlyOnceWith('/second', {
       scroll: false,
       transitionTypes: ['slide'],
@@ -323,7 +351,7 @@ describe('FastLink', () => {
         observed.push([first.current, second.current]);
       }, [swapped]);
       return (
-        <FastLink href="/pricing" ref={swapped ? second : first}>
+        <FastLink mode="release" href="/pricing" ref={swapped ? second : first}>
           Pricing
         </FastLink>
       );
@@ -342,6 +370,7 @@ describe('FastLink', () => {
   it('survives repeated rerenders without duplicating navigation', () => {
     const { getByRole, rerender } = render(
       <FastLink
+        mode="release"
         href="/first"
         ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
       >
@@ -353,6 +382,7 @@ describe('FastLink', () => {
     for (let iteration = 0; iteration < 50; iteration++) {
       rerender(
         <FastLink
+          mode="release"
           href={`/route-${iteration}`}
           ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
         >
@@ -362,6 +392,7 @@ describe('FastLink', () => {
       pointerDown(anchor);
       rerender(
         <FastLink
+          mode="release"
           href={`/route-${iteration}`}
           ref={(element) => element?.setAttribute('data-ref-attached', 'true')}
         >
@@ -380,7 +411,7 @@ describe('FastLink', () => {
   it('forwards the anchor ref and removes the controller on unmount', () => {
     const ref = { current: null as HTMLAnchorElement | null };
     const { getByRole, unmount } = render(
-      <FastLink href="/pricing" ref={ref}>
+      <FastLink mode="release" href="/pricing" ref={ref}>
         Pricing
       </FastLink>,
     );
@@ -398,6 +429,7 @@ describe('FastLink', () => {
     const events: string[] = [];
     const { unmount } = render(
       <FastLink
+        mode="release"
         href="/pricing"
         ref={(element) => {
           if (element) {
@@ -429,6 +461,7 @@ describe('FastLink', () => {
     try {
       const { getByRole } = render(
         <FastLink
+          mode="release"
           href="/pricing"
           onFastNavigate={() => {
             throw failure;
@@ -457,6 +490,7 @@ it('skips policy and observation after Link cancellation', () => {
   const observe = vi.fn();
   const { getByRole } = render(
     <FastLink
+      mode="release"
       href="/pricing"
       navigationPolicy={policy}
       onFastNavigate={observe}
@@ -472,11 +506,12 @@ it('skips policy and observation after Link cancellation', () => {
   expect(router.push).not.toHaveBeenCalled();
 });
 
-it('keeps Link cancellation errors and follow-up click suppression', () => {
+it('surfaces Link guard errors at click without navigating', () => {
   const failure = new Error('onNavigate failed');
   const policy = vi.fn();
   const { getByRole } = render(
     <FastLink
+      mode="release"
       href="/pricing"
       navigationPolicy={policy}
       onNavigate={() => {
@@ -487,8 +522,189 @@ it('keeps Link cancellation errors and follow-up click suppression', () => {
     </FastLink>,
   );
   const anchor = getByRole('link');
-  expect(captureErrors(() => pointerDown(anchor))).toEqual([failure]);
-  expect(fireEvent.click(anchor, { detail: 1 })).toBe(false);
+  expect(captureErrors(() => pointerDown(anchor))).toEqual([]);
+  expect(captureErrors(() => fireEvent.click(anchor, { detail: 1 }))).toEqual([
+    failure,
+  ]);
+  expect(policy).not.toHaveBeenCalled();
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+describe('immediate mode', () => {
+  it('runs onNavigate, policy, and navigation on press, then prevents the follow-up click', () => {
+    const events: string[] = [];
+    router.experimental_prepare = vi.fn();
+    const { getByRole } = render(
+      <div onClick={() => events.push('parent')}>
+        <FastLink
+          href="/pricing"
+          mode="immediate"
+          navigationPolicy={() => {
+            events.push('policy');
+            return { kind: 'router' };
+          }}
+          onNavigate={() => events.push('navigate')}
+          onFastNavigate={() => events.push('fast')}
+          onClickCapture={(event) =>
+            events.push(
+              event.defaultPrevented ? 'capture prevented' : 'capture allowed',
+            )
+          }
+          onClick={(event) =>
+            events.push(event.defaultPrevented ? 'prevented' : 'allowed')
+          }
+        >
+          Pricing
+        </FastLink>
+      </div>,
+    );
+    const anchor = getByRole('link');
+
+    pointerDown(anchor);
+    expect(events).toEqual(['navigate', 'policy', 'fast']);
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/pricing', {
+      scroll: undefined,
+      transitionTypes: undefined,
+    });
+    expect(fireEvent.click(anchor, { detail: 1 })).toBe(false);
+
+    expect(events).toEqual([
+      'navigate',
+      'policy',
+      'fast',
+      'capture prevented',
+      'prevented',
+      'parent',
+    ]);
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.experimental_prepare).not.toHaveBeenCalled();
+  });
+
+  it.each(['cancels', 'throws'] as const)(
+    'keeps the follow-up click prevented when onNavigate %s',
+    (outcome) => {
+      const failure = new Error('onNavigate failed');
+      const policy = vi.fn();
+      const { getByRole } = render(
+        <FastLink
+          href="/pricing"
+          mode="immediate"
+          navigationPolicy={policy}
+          onNavigate={(event) => {
+            if (outcome === 'throws') throw failure;
+            event.preventDefault();
+          }}
+        >
+          Pricing
+        </FastLink>,
+      );
+      const anchor = getByRole('link');
+
+      expect(captureErrors(() => pointerDown(anchor))).toEqual(
+        outcome === 'throws' ? [failure] : [],
+      );
+      expect(fireEvent.click(anchor, { detail: 1 })).toBe(false);
+
+      expect(policy).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    },
+  );
+
+  it('navigates with props committed during onNavigate', () => {
+    function Consumer() {
+      const [changed, setChanged] = useState(false);
+      return (
+        <FastLink
+          href={changed ? '/second' : '/first'}
+          mode="immediate"
+          replace={changed}
+          onNavigate={() => flushSync(() => setChanged(true))}
+        >
+          Destination
+        </FastLink>
+      );
+    }
+    const { getByRole } = render(<Consumer />);
+
+    pointerDown(getByRole('link'));
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith('/second', {
+      scroll: undefined,
+      transitionTypes: undefined,
+    });
+  });
+
+  it('cancels when onNavigate selects native mode and still prevents the follow-up click', () => {
+    function Consumer() {
+      const [mode, setMode] = useState<'immediate' | 'native'>('immediate');
+      return (
+        <FastLink
+          href="/pricing"
+          mode={mode}
+          onNavigate={() => flushSync(() => setMode('native'))}
+        >
+          Pricing
+        </FastLink>
+      );
+    }
+    const { getByRole } = render(<Consumer />);
+    const anchor = getByRole('link');
+
+    pointerDown(anchor);
+    expect(fireEvent.click(anchor, { detail: 1 })).toBe(false);
+
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('keeps follow-up suppression after switching to native mode', () => {
+    const onNavigate = vi.fn();
+    const { getByRole, rerender } = render(
+      <FastLink href="/pricing" mode="immediate">
+        Pricing
+      </FastLink>,
+    );
+    const anchor = getByRole('link');
+    pointerDown(anchor);
+
+    rerender(
+      <FastLink href="/pricing" mode="native" onNavigate={onNavigate}>
+        Pricing
+      </FastLink>,
+    );
+    expect(fireEvent.click(anchor, { detail: 1 })).toBe(false);
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledTimes(1);
+
+    pointerDown(anchor);
+    fireEvent.click(anchor, { detail: 1 });
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('leaves press and click to Next Link in native mode', () => {
+  const policy = vi.fn();
+  const onNavigate = vi.fn();
+  router.experimental_prepare = vi.fn();
+  const { getByRole } = render(
+    <FastLink
+      href="/pricing"
+      mode="native"
+      navigationPolicy={policy}
+      onNavigate={onNavigate}
+    >
+      Pricing
+    </FastLink>,
+  );
+  const anchor = getByRole('link');
+
+  pointerDown(anchor);
+  fireEvent.click(anchor, { detail: 1 });
+
+  expect(anchor.hasAttribute('mode')).toBe(false);
+  expect(onNavigate).toHaveBeenCalledTimes(1);
+  expect(router.experimental_prepare).not.toHaveBeenCalled();
   expect(policy).not.toHaveBeenCalled();
   expect(router.push).not.toHaveBeenCalled();
 });

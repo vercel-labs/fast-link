@@ -5,9 +5,9 @@ router cannot handle. Fast Link validates link eligibility; applications
 classify router ownership through a synchronous navigation policy. Adapters
 construct router proposals, and core runs the selected decision.
 
-Plain core controllers default to document navigation through
-`location.assign()`. The Next adapter defaults to the current App Router when
-no policy is supplied. A supplied policy should choose document navigation for
+Core has no default decision: each adapter supplies the router decision used
+when no policy is supplied. The Next adapter defaults to the current App
+Router. A supplied policy should choose document navigation for
 foreign or unknown ownership; Fast Link does not infer that ownership.
 
 A policy selects router or document navigation synchronously. It cannot change
@@ -32,7 +32,7 @@ failure behavior differ. Sharing it in core keeps those rules consistent while
 leaving framework routes and application ownership with their callers.
 
 Implementation: [`runFastNavigation`](../../packages/core/src/navigation/index.ts)
-and [`useFastLink`](../../packages/next/src/use-fast-link/index.ts).
+and the Next [navigation owner](../../packages/next/src/navigation/index.ts).
 The [core navigation reference](../../packages/core/README.md#share-navigation-decisions-in-an-adapter)
 documents the supported decision fields.
 The [navigation policy tests](../../packages/next/src/navigation-policy/index.test.tsx)

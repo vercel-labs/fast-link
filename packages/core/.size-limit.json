@@ -1,8 +1,13 @@
 [
   {
-    "name": "createFastLink",
+    "name": "createLinkInteraction",
     "path": "src/index.ts",
-    "import": "{ createFastLink }",
-    "limit": "2 kB"
+    "import": "{ createLinkInteraction }",
+    "limit": "2.1 kB"
+  },
+  {
+    "name": "validateFastNavigationDecision",
+    "path": "src/index.ts",
+    "import": "{ validateFastNavigationDecision }"
   }
 ]

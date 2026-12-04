@@ -1,8 +1,9 @@
 # ▲ @fast-link/core
 
-`@fast-link/core` starts eligible same-origin link navigation on primary mouse
-`pointerdown`. Use it with plain DOM elements or as the interaction layer for a
-framework adapter.
+`@fast-link/core` starts work for eligible same-origin link navigation on a
+primary mouse press. It can navigate on press, or start preparing right after
+press and navigate on the accepted click. Use it with plain DOM elements or as
+the interaction layer for a framework adapter.
 
 For Next.js App Router applications, use
 [`@fast-link/next`](https://github.com/vercel-labs/fast-link/tree/main/packages/next)
@@ -11,7 +12,9 @@ instead.
 For press timing and opt-outs, see
 [when to use Fast Link](https://github.com/vercel-labs/fast-link#when-to-use-fast-link).
 
-Sites requiring WCAG Level A or AA conformance should leave Fast Link disabled.
+Sites requiring WCAG Level A or AA conformance should not use immediate mode.
+Release mode keeps release-time cancellation, but opting in doesn't by itself
+establish conformance.
 See the [accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
 
 ## Requirements
@@ -27,51 +30,121 @@ npm install @fast-link/core
 The [Fast Link agent skill](https://github.com/vercel-labs/fast-link#agent-skill)
 is included at `skills/fast-link/SKILL.md`.
 
-## Start document navigation on pointerdown
+## Choose a navigation mode
 
-Navigation starts on press, before a click handler can cancel it. Keep links
-that need confirmation, release-time checks, or expected URL dragging native
-by adding `data-no-fast-link` to the anchor.
+`createLinkInteraction` attaches one controller to a root and handles eligible
+mouse input in an explicit mode:
+
+| Mode        | Behavior                                                              |
+| ----------- | --------------------------------------------------------------------- |
+| `immediate` | Navigate on press, before release. Releasing away cannot cancel it.   |
+| `release`   | Prepare after press; the adapter navigates on the accepted click.     |
+| `native`    | Leave new interactions to ordinary link behavior. Needs no callbacks. |
+
+```ts
+import { createLinkInteraction } from '@fast-link/core';
+
+export function attachNavigation(
+  root: HTMLElement,
+  navigate: (destination: URL) => void,
+) {
+  const controller = createLinkInteraction(root, {
+    mode: 'immediate',
+    navigate: ({ url }) => navigate(url),
+  });
+  return {
+    setAccelerated(accelerated: boolean) {
+      controller.update(
+        accelerated
+          ? { mode: 'immediate', navigate: ({ url }) => navigate(url) }
+          : { mode: 'native' },
+      );
+    },
+    destroy: () => controller.destroy(),
+  };
+}
+```
+
+Release mode needs an adapter that accepts the click; see
+[navigate on the accepted click](#navigate-on-the-accepted-click).
+
+## Navigate a DOM page on press
+
+Immediate mode starts navigation on press, before a click handler can cancel
+it. Keep links that need confirmation, release-time checks, or expected URL
+dragging native by adding `data-no-fast-link` to the anchor.
 
 Attach one controller to the narrowest element that contains links sharing the
 same navigation behavior:
 
 ```ts
-import { createFastLink } from '@fast-link/core';
+import { createLinkInteraction } from '@fast-link/core';
 
 const root = document.querySelector<HTMLElement>('nav');
 if (!root) throw new Error('Navigation root not found');
 
-const fastLink = createFastLink(root);
+const fastLink = createLinkInteraction(root, {
+  mode: 'immediate',
+  navigate: ({ url, anchor }) =>
+    anchor.ownerDocument.defaultView?.location.assign(url.href),
+});
 ```
 
-Primary mouse navigation now starts on `pointerdown`. By default, core navigates
-with `window.location.assign()`. Call `fastLink.destroy()` when the root leaves
-the document.
+Primary mouse navigation starts on `pointerdown`, and core prevents the
+follow-up click. Call `fastLink.destroy()` when the root leaves the document.
+To use a client router, call it from `navigate`. Core validates the link before
+it calls `navigate`; the caller remains responsible for history, scroll, route
+state, and transitions.
 
-Pass a caller-owned `navigate` function when a client router owns the
-destination:
+Avoid capture-phase `stopPropagation()` on clicks above an immediate root. It
+stops the follow-up click before core can prevent it, including from a React
+ancestor's `onClickCapture` whenever the React root container contains the
+immediate root. If the source link is still mounted at release, the click then
+also performs a document navigation.
+
+## Navigate on the accepted click
+
+Release mode keeps release-time cancellation. Core prepares in the task after
+press and matches the click; the caller accepts it during click capture:
 
 ```ts
-import { createFastLink } from '@fast-link/core';
+import { createLinkInteraction } from '@fast-link/core';
 
-export function attachRouterNavigation(
+export function attachReleaseNavigation(
   root: HTMLElement,
   navigate: (destination: URL) => void,
 ) {
-  return createFastLink(root, {
-    navigate: ({ url }) => navigate(url),
+  const controller = createLinkInteraction(root, {
+    mode: 'release',
+    prepare: () => null,
   });
+  const onClick = (event: MouseEvent) => {
+    const candidate = controller.matchClick(event);
+    try {
+      const activation = candidate?.consume();
+      if (!activation) return;
+      event.preventDefault();
+      navigate(activation.intent.url);
+    } finally {
+      candidate?.discard();
+    }
+  };
+  root.addEventListener('click', onClick, true);
+  return () => {
+    root.removeEventListener('click', onClick, true);
+    controller.destroy();
+  };
 }
 ```
 
-Core validates the link before it calls the router. The adapter remains
-responsible for history, scroll, route state, and transitions.
+Run synchronous guards between `matchClick` and `consume`, and return early if
+they cancel. `prepare` can start router work for the destination; see
+[release mode](#release-mode) for the candidate contract.
 
 ## Initialize inside each iframe
 
-- Load Fast Link and call `createFastLink` inside each iframe it controls.
-  Use elements from that iframe's document.
+- Load Fast Link and call `createLinkInteraction` inside each iframe it
+  controls. Use elements from that iframe's document.
 - For example, run the document navigation quickstart above from the iframe's
   own script.
 - A parent-document controller does not receive child-document events.
@@ -106,79 +179,137 @@ bundled copies of core, navigate once.
 
 ## API reference
 
-| Export                   | Kind     | Purpose                                                |
-| ------------------------ | -------- | ------------------------------------------------------ |
-| `createFastLink`         | Function | Attach navigation behavior to an anchor or region      |
-| `runFastNavigation`      | Function | Apply a router or document navigation decision         |
-| `FastLinkController`     | Type     | Update, suppress clicks, or destroy a controller       |
-| `FastLinkOptions`        | Type     | Configure controller eligibility and callbacks         |
-| `FastLinkIntent`         | Type     | Describe an accepted anchor and destination            |
-| `FastNavigationDecision` | Type     | Select router or document navigation                   |
-| `FastRouterDecision`     | Type     | Use the adapter route with an optional scroll override |
-| `FastDocumentDecision`   | Type     | Load the validated URL with `assign` or `replace`      |
+| Export                           | Kind     | Purpose                                                |
+| -------------------------------- | -------- | ------------------------------------------------------ |
+| `createLinkInteraction`          | Function | Handle a root in immediate, release, or native mode    |
+| `runFastNavigation`              | Function | Apply a router or document navigation decision         |
+| `validateFastNavigationDecision` | Function | Check a policy result without navigating               |
+| `LinkMode`                       | Type     | `'release' \| 'immediate' \| 'native'`                 |
+| `LinkInteractionController`      | Type     | Update, match or suppress clicks, or destroy           |
+| `LinkInteractionOptions`         | Type     | Configure the mode and its callbacks                   |
+| `PreparedClick`                  | Type     | Consume or discard one matched click                   |
+| `FastLinkIntent`                 | Type     | Describe an accepted anchor and destination            |
+| `FastNavigationDecision`         | Type     | Select router or document navigation                   |
+| `FastRouterDecision`             | Type     | Use the adapter route with an optional scroll override |
+| `FastDocumentDecision`           | Type     | Load the validated URL with `assign` or `replace`      |
 
-### `createFastLink`
-
-```ts
-function createFastLink(
-  root: HTMLElement,
-  options?: FastLinkOptions,
-): FastLinkController;
-```
-
-The root can be one anchor or a region containing anchors.
-
-| Option           | Type               | Default                                   | Behavior                                                                |
-| ---------------- | ------------------ | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `enabled`        | `boolean`          | `true`                                    | Controls whether new pointerdowns can start navigation                  |
-| `navigate`       | `(intent) => void` | `window.location.assign(intent.url.href)` | Performs navigation after `onFastNavigate`; its return value is ignored |
-| `onFastNavigate` | `(intent) => void` | None                                      | Runs synchronously before `navigate`, for observation such as analytics |
-
-`createFastLink` copies its options. Mutating the original object has no
-effect.
-
-| Controller method      | Behavior                                                              |
-| ---------------------- | --------------------------------------------------------------------- |
-| `update(options)`      | Replaces every option without clearing a pending follow-up click      |
-| `suppressClick(event)` | Applies pending suppression from an earlier framework capture handler |
-| `destroy()`            | Removes both listeners permanently; calling it more than once is safe |
-
-Disable early navigation for new presses while preserving suppression of the
-pending follow-up click. Destroy the controller when the region is no longer
-used:
+### `createLinkInteraction`
 
 ```ts
-import { createFastLink } from '@fast-link/core';
-
-export function attachNavigation(
+function createLinkInteraction<P>(
   root: HTMLElement,
-  navigate: (destination: URL) => void,
-) {
-  const options = { navigate: ({ url }: { url: URL }) => navigate(url) };
-  const controller = createFastLink(root, options);
-
-  return {
-    setEnabled(enabled: boolean) {
-      controller.update({ ...options, enabled });
-    },
-    destroy() {
-      controller.destroy();
-    },
-  };
-}
+  options:
+    | { mode: 'release'; prepare(intent: FastLinkIntent): P | null }
+    | {
+        mode: 'immediate';
+        beforeNavigate?(intent: FastLinkIntent): boolean;
+        navigate(intent: FastLinkIntent): void;
+      }
+    | { mode: 'native' },
+  isActive?: () => boolean,
+): LinkInteractionController<P>;
 ```
 
-Pass the callbacks on each update; omitted options reset to their defaults.
+The root can be one anchor or a region containing anchors. The mode has no
+default. Options are copied at creation and on each `update()`.
 
-Framework adapters can call `suppressClick(event)` before descendant capture
-handlers run. Pass the framework event itself, with `target`, `detail`, and
-`preventDefault`, so its prevention flag is updated. A containing controller
-can suppress a managed descendant's pending click, even when the containing
-controller has a pending click for another anchor. Only targets inside the
-accepted anchor and its controller root consume that pending click. Unrelated
-clicks and detail-zero clicks remain native, and calls after destroy do nothing.
-Use `@fast-link/react` to supply this capture binding in React rather than
-implementing it in an app.
+Pass `isActive` when the owner can detach the root before calling `destroy()`,
+such as a framework ref that can reattach within one commit. It defaults to
+always active. While it returns `false`:
+
+- A press stays native: the root claims and prepares nothing and arms no
+  suppression. The root keeps its ownership, so containing regions leave the
+  link native too.
+- Suppression armed earlier still applies and settles on the next press, as
+  usual.
+- A guard that deactivates the root cancels immediate navigation; as with a
+  canceled guard, its follow-up click stays suppressed.
+- Release `matchClick` and `consume()` return `null`.
+
+#### Release mode
+
+`prepare` runs in the task after an eligible primary mouse press and must not
+navigate. It runs only while the gesture is still pending, the root is active,
+and the root still owns the link. A click matched before then gets
+`prepared: null`. Core stores its return value without checking whether the
+work is ready or providing a way to abort it. If `prepare` throws, core ignores
+the error so the adapter can still handle the click.
+
+Handle the click in this order:
+
+1. Pass the native click to `controller.matchClick(event)` before running
+   synchronous cancellation handlers.
+2. If it returns a candidate and the handlers allow navigation, call
+   `candidate.consume()`. Navigate only if it returns a result.
+3. Call `candidate?.discard()` in `finally`, including when a handler throws or
+   the framework handles the click.
+
+Complete this sequence synchronously during the click event. The adapter calls
+`preventDefault()` and performs navigation after consuming a valid candidate.
+Core never prevents the click or navigates in release mode.
+
+`consume()` rechecks the link's current eligibility, the root's ownership of
+it, and the root's activity. It returns one of these results:
+
+| Result                        | Meaning                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `null`                        | The candidate was already consumed or is no longer valid. Do not navigate through it.                                           |
+| `{ intent, prepared: value }` | The click can navigate using the current intent and the stored preparation.                                                     |
+| `{ intent, prepared: null }`  | The click can navigate, but no preparation can be reused. This includes a changed destination and a click before `prepare` ran. |
+
+New input, cancellation, dragging, release away, blur, a mode change, and
+destruction invalidate preparation, including while cancellation handlers run.
+A release cancels a `prepare` call that has not run yet, and a release with no
+click expires on the next timer turn. Discarding preparation does not abort the
+work started by `prepare`.
+
+#### Immediate mode
+
+Immediate mode handles an eligible press in this order:
+
+1. Claim the press and arm suppression of the follow-up click.
+2. Call `beforeNavigate(intent)`. Returning `false` cancels navigation. An error
+   propagates. Either way, the follow-up click stays suppressed.
+3. Recheck the attempt. A mode change, new input at the root, destruction,
+   deactivation, a change of owner, or a link that is no longer eligible
+   cancels it. A same-mode update or `href` change during the guard is used.
+4. Call the current `navigate(intent)`. Errors propagate and are not retried.
+
+#### Native mode
+
+Native mode prepares, claims, and navigates nothing. The root still owns its
+ordinary links, so containing regions leave them native too.
+
+#### Controller methods
+
+| Controller method      | Behavior                                                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `update(options)`      | Replaces every option. A same-mode update keeps pending work. A mode change discards preparation and never revives it.                    |
+| `matchClick(event)`    | In release mode, returns a once-only candidate for the matching click. Returns `null` in other modes.                                     |
+| `suppressClick(event)` | Applies pending suppression from an earlier framework capture handler. Returns whether the click is suppressed.                           |
+| `discard()`            | Drops release-mode preparation and matched candidates. Never clears follow-up click suppression.                                          |
+| `destroy()`            | Discards pending work and suppression, removes listeners, and releases the root's ownership. Repeated calls and later updates do nothing. |
+
+Follow-up click suppression belongs to the root. It survives mode, option, and
+`href` changes, including a change to native mode. It prevents the click's
+default action without stopping propagation and settles on the matching click,
+the next `pointerdown` at the root, or destruction. Detail-zero clicks and
+clicks outside the accepted anchor stay native. Pass the native event to
+`suppressClick`; when it returns `true`, a framework should also prevent its
+own event wrapper.
+
+Framework adapters call `suppressClick(event)` from a click-capture handler
+that runs before descendant capture handlers. A containing controller can
+suppress a managed descendant's pending click, including one from a separately
+bundled copy. Calls after destroy do nothing. Use `@fast-link/react` to supply
+this capture binding in React rather than implementing it in an app.
+
+### `validateFastNavigationDecision`
+
+Validates an unknown value and returns a frozen copy of a supported router or
+document decision. Invalid values, including thenables, throw `TypeError`.
+Extra fields are ignored. This function performs no navigation or observation;
+use it for speculative classification without the runner's document fallback.
 
 ### `FastLinkIntent`
 
@@ -194,7 +325,7 @@ base path may need to derive its route from `href` or application metadata on
 
 ## Understand event ordering
 
-Core checks eligibility and claims an accepted primary mouse press before
+This section describes immediate mode. Core checks eligibility and claims an accepted primary mouse press before
 calling navigation callbacks. It remembers the anchor so it can prevent the
 later pointer click's default navigation:
 
@@ -205,8 +336,8 @@ Ready
   | Remember anchor
   v
 Pending click
-  | Call onFastNavigate, then navigate
-  | Options update: stay here
+  | Call beforeNavigate, then navigate
+  | Options or mode update: stay here
   |
   | Matching pointer click:
   | clear pending; prevent default
@@ -223,14 +354,8 @@ Ready
   state before eligibility checks.
 - Destroying the controller clears pending state and removes its listeners.
 
-Core's `onFastNavigate` observes the accepted intent. It receives no cancellation
-event, and its return value is ignored. If it throws, `navigate` still runs, then
-the error surfaces. If navigation also throws, the navigation error takes
-precedence. The follow-up click remains suppressed.
-
-Next's `onNavigate` receives a cancellable event. The navigation runner's
-`observe` callback receives a frozen decision after policy selection. Navigation
-is still attempted if `observe` throws.
+If `beforeNavigate` returns `false` or throws, navigation does not run and the
+follow-up click remains suppressed.
 
 Clicks with `detail: 0`, including keyboard activation, remain native even after
 a pointer interaction whose click was lost. If the follow-up never arrives,
@@ -244,7 +369,7 @@ router and document navigation:
 
 ```ts
 import {
-  createFastLink,
+  createLinkInteraction,
   runFastNavigation,
   type FastLinkIntent,
   type FastNavigationDecision,
@@ -258,7 +383,8 @@ type Adapter = {
 };
 
 export function attachAdapter(root: HTMLElement, adapter: Adapter) {
-  return createFastLink(root, {
+  return createLinkInteraction(root, {
+    mode: 'immediate',
     navigate: (intent) =>
       runFastNavigation(intent, {
         defaultRouterDecision: { kind: 'router' },
@@ -296,10 +422,16 @@ policy or observer error, the navigation error takes precedence.
 ## Understand controller ownership
 
 A live controller attached directly to an anchor owns its press before any
-containing controller, even when disabled. Destroying the anchor controller
-returns ownership to the containing controller. Multiple controllers and
-separately bundled copies share ownership registration, and cleanup removes only
-the destroyed controller. Nested regions retain outer-first capture ordering.
+containing controller, including in native mode. Destroying the anchor
+controller returns ownership to the containing controller. Multiple controllers
+and separately bundled copies share ownership registration, and cleanup removes
+only the destroyed controller.
+
+Link interaction regions register when created, in every mode. An ordinary link
+belongs to its closest link interaction region, which supplies its mode. A
+native inner region keeps containing link interaction regions from accelerating
+its links, and an accelerated inner region works inside a native one. A losing
+region does no preparation or navigation for that interaction.
 
 ## Related packages
 

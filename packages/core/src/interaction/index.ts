@@ -12,9 +12,9 @@ const NESTED_CONTROL_TAGS = new Set([
   'TEXTAREA',
 ]);
 
-/** A validated same-origin destination for a primary mouse pointerdown. */
+/** A validated same-origin destination for an eligible link interaction. */
 export interface FastLinkIntent {
-  /** The link selected for early navigation. */
+  /** The source link for the interaction. */
   readonly anchor: HTMLAnchorElement;
   /** The authored `href` attribute, before URL resolution. */
   readonly href: string;
@@ -34,20 +34,31 @@ export function resolveFastLink(
   anchor: HTMLAnchorElement,
 ): FastLinkIntent | null {
   if (
-    event.defaultPrevented ||
-    event.button !== 0 ||
+    !isPlainPrimaryEvent(event) ||
     // Touch and pen may start a gesture, so leave them to the browser.
     event.pointerType !== 'mouse' ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey ||
-    isHandled(event)
+    // Another root or bundled copy already claimed this press.
+    handledEvents.has(event) ||
+    Reflect.get(event, HANDLED_EVENT) === true
   ) {
     return null;
   }
 
-  if (isOptedOut(event.target, anchor)) return null;
+  const intent = getLinkIntent(event.target, anchor);
+  if (intent) {
+    // The set covers events that cannot hold the symbol marker.
+    handledEvents.add(event);
+    Reflect.set(event, HANDLED_EVENT, true);
+  }
+  return intent;
+}
+
+/** Rechecks the live destination and native opt-outs without claiming an event. */
+export function getLinkIntent(
+  targetElement: EventTarget | null,
+  anchor: HTMLAnchorElement,
+): FastLinkIntent | null {
+  if (isOptedOut(targetElement, anchor)) return null;
 
   const target = anchor.getAttribute('target');
   if (target && target !== '_self') return null;
@@ -67,26 +78,33 @@ export function resolveFastLink(
     return null;
   }
 
-  markHandled(event);
   return { anchor, href, url };
 }
 
 /**
- * Finds the closest anchor between `target` and `boundary`, inclusive.
- *
- * - Returns `null` if a non-null boundary is not reached.
- * - A `null` boundary searches to the top of the target's element tree.
+ * Primary button, not prevented, and no modifier that requests another
+ * browser action. Pointer type and click detail are checked by each caller.
+ */
+export function isPlainPrimaryEvent(event: MouseEvent): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+/**
+ * Finds the closest anchor between `target` and `root`, inclusive. Returns
+ * `null` if the target is outside `root` or no anchor is reached within it.
  */
 export function findAnchor(
   target: EventTarget | null,
-  boundary: EventTarget | null,
+  root: Element,
 ): HTMLAnchorElement | null {
-  if (!(target instanceof Element)) return null;
-  if (
-    boundary !== null &&
-    (!(boundary instanceof Element) || !boundary.contains(target))
-  )
-    return null;
+  if (!(target instanceof Element) || !root.contains(target)) return null;
 
   let anchor: Element | null =
     target instanceof HTMLAnchorElement ? target : target.closest('a');
@@ -94,17 +112,7 @@ export function findAnchor(
   while (anchor && !(anchor instanceof HTMLAnchorElement)) {
     anchor = anchor.parentElement?.closest('a') ?? null;
   }
-  if (!anchor || boundary === null) return anchor;
-  return boundary.contains(anchor) ? anchor : null;
-}
-
-function isHandled(event: Event): boolean {
-  return handledEvents.has(event) || Reflect.get(event, HANDLED_EVENT) === true;
-}
-
-function markHandled(event: Event): void {
-  handledEvents.add(event);
-  Reflect.set(event, HANDLED_EVENT, true);
+  return anchor && root.contains(anchor) ? anchor : null;
 }
 
 function isOptedOut(
