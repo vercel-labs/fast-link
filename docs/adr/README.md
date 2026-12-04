@@ -1,8 +1,7 @@
 # Architecture decisions
 
-These decisions explain Fast Link's current architecture and its trade-offs.
-Each ADR records the current decision. When a change alters a decision, update
-its ADR in the same change.
+Each ADR records Fast Link's current decision and its tradeoffs. When a change
+alters a decision, update its ADR in the same change.
 
 Package READMEs ([core](../../packages/core/README.md), [React](../../packages/react/README.md), [Next.js](../../packages/next/README.md)) document the complete caller contracts.
 

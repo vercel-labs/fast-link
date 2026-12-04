@@ -36,8 +36,8 @@ own mode and navigation options.
 _Avoid_: Fast Link nav, Mousedown Nav
 
 **Root**:
-The element a link interaction controller attaches to: one anchor, which makes
-it a managed link, or a region containing anchors.
+The element a link interaction controller attaches to: an anchor, which is then
+a managed link, or a region containing anchors.
 _Avoid_: Container, host
 
 **Region**:

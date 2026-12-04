@@ -6,8 +6,8 @@ whether the root is active, and adapters only report it.
 
 Until the controller is destroyed it still receives input, and a guard or
 caller ref cleanup can dispatch a press while the root is detached. A press on
-a detached root stays native: core claims, prepares, navigates, and arms click
-suppression only while the root is active.
+a detached root stays native: core claims, prepares, arms click suppression,
+and lets navigation proceed only while the root is active.
 
 `createLinkInteraction` accepts an optional `isActive` callback. It checks it
 before claiming a press, preparing, or arming follow-up click suppression, and
@@ -18,9 +18,8 @@ consumed. The React root binding passes its `isAttached` check.
 - `isActive` is an optional third parameter that defaults to always active. It
   sits outside `options` because `update()` replaces options, while the adapter
   reports attachment for the controller's lifetime.
-- A press on a detached root stays native. The root keeps its region
-  ownership, so containing regions leave the link native too; see
-  [link ownership](./0005-coordinate-link-ownership.md).
+- The detached root keeps its region ownership, so containing regions leave
+  the link native too; see [link ownership](./0005-coordinate-link-ownership.md).
 - Suppression armed before detachment still applies and settles as usual.
 - A guard that detaches the root cancels immediate navigation, and its
   follow-up click stays suppressed, as with a guard that returns `false`.

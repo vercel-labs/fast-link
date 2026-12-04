@@ -121,7 +121,7 @@ async function checkScenario(name, page, kind, scenario) {
       bind(ownCore, controllerKind, root, ({ href }) => {
         window.observed.routes.push(`outer:${href}`);
         window.observed.order.push('navigate');
-        // Immediate mode changes the DOM while navigating; release mode changes it before release.
+        // In immediate mode the callback changes the DOM while navigating; in release mode the test changes it before the mouse release.
         if (controllerKind === 'release') return;
         if (caseName === 'remove-target')
           document.querySelector('#pressed').remove();

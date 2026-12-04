@@ -6,8 +6,6 @@ navigation mode, navigation policy, Next routing, link ownership, or root
 activity, open its decision from the [ADR index](docs/adr/README.md). A change
 to the coordination registry needs the mixed-version tests in
 [ADR 0005](docs/adr/0005-coordinate-link-ownership.md#change-the-registry).
-Each ADR describes the current decision; when a change alters it, edit that ADR
-in place in the same change.
 
 When adding, changing, running, or interpreting benchmarks, read `docs/benchmarks.md`.
 
@@ -27,8 +25,8 @@ When adding tests or changing test/CI configuration, follow
   `packages/next`'s peer range.
 
 When changing a public contract or a decision recorded in `docs/adr/`, review
-affected package and root READMEs, the ADR, and `skills/fast-link/` references
-against the source, and update stale guidance.
+affected package and root READMEs, the ADR (edit it in place), and
+`skills/fast-link/` references against the source, and update stale guidance.
 
 ## Script organization
 
@@ -60,7 +58,7 @@ A single script unrelated to existing groups may stay directly under `scripts/`.
   restore them, `as`, `legacyBehavior`, or optional-href and non-anchor custom
   hooks.
 - Core accepts only primary mouse pointerdown. Touch and pen remain native;
-  ADR 0002 explains why.
+  [ADR 0002](docs/adr/0002-navigation-modes.md) explains why.
 - Core prevents only the pointer-generated click that follows a press accepted
   in immediate mode, including one whose guard cancels or throws. In release
   mode, the adapter prevents the click after accepting it; capture adapters

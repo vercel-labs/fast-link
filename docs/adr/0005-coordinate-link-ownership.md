@@ -59,12 +59,13 @@ separately bundled copies. A registry change is complete when:
 - A field addition initializes its field on an existing registry that lacks
   it, before first use, and leaves existing field names, meanings, callback
   behavior, and live ownership and suppression state unchanged.
-- The [link interaction tests](../../packages/core/src/link-interaction/index.test.ts)
-  cover a field addition through public controllers in both load orders: a
-  registry seeded in the earlier shape before the new copy loads, and a second
-  copy, imported after `vi.resetModules()`, reusing the registry the new copy
-  created. Each order asserts anchor ownership, pending click suppression, and
-  event deduplication, including for a non-extensible event.
+- A field addition has mixed-version tests through public controllers, with
+  the earlier and newer copies loaded in either order. Each order asserts
+  anchor ownership, pending click suppression, and event deduplication,
+  including for a non-extensible event. The
+  [link interaction tests](../../packages/core/src/link-interaction/index.test.ts)
+  stand in for an earlier copy by seeding `globalThis` with its registry shape
+  before importing a new copy with `vi.resetModules()`.
 - An incompatible change, such as renaming or repurposing a field, updates this
   ADR in the same change with how old and new copies coexist, including
   non-extensible events that rely on `handledEvents`.

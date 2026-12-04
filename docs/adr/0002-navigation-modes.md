@@ -62,10 +62,9 @@ Core owns the gesture and treats preparation as opaque:
 3. `matchClick` returns a once-only candidate for the matching plain primary
    mouse click. The adapter runs its synchronous guards, then calls
    `consume()`, which rechecks root activity, ownership, and the live link.
-4. The adapter prevents the click's default action and navigates. Next entry
-   points also leave the click prevented when `onNavigate` cancels or throws,
-   as Next Link does. On this path the adapter, not core, prevents the click
-   and navigates.
+4. The adapter, not core, prevents the click's default action and navigates.
+   Next entry points also leave the click prevented when `onNavigate` cancels
+   or throws, as Next Link does.
 
 A prepared result belongs to the authored `href` and resolved URL captured at
 press; a changed destination still navigates at the click but drops the
@@ -73,8 +72,7 @@ prepared result. The Next adapter reuses preparation only for the same router
 and destination, and current policy must still choose router navigation.
 Policy callback identity, history method, scroll, and transitions do not make
 prepared work stale. Preparation failures leave click-time routing available.
-Each navigation is attempted once, because a failed attempt may already have
-started navigating.
+Core does not retry a failed navigation, because it may already have started.
 Discarding preparation does not abort provider work.
 
 Where an adapter accepts decides which guards can cancel. `FastLink` accepts
