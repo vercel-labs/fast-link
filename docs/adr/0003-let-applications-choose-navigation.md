@@ -5,9 +5,9 @@ router cannot handle. Fast Link validates link eligibility; applications
 classify router ownership through a synchronous navigation policy. Adapters
 construct router proposals, and core runs the selected decision.
 
-Plain core controllers default to document navigation through
-`location.assign()`. The Next adapter defaults to the current App Router when
-no policy is supplied. A supplied policy should choose document navigation for
+Core has no default navigation: each adapter supplies the router decision used
+when no policy is supplied. The Next adapter defaults to the current App
+Router. A supplied policy should choose document navigation for
 foreign or unknown ownership; Fast Link does not infer that ownership.
 
 A policy selects router or document navigation synchronously. It cannot change
