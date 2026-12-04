@@ -19,16 +19,16 @@ this correctly. Immediate mode arms follow-up click suppression before it calls
 `beforeNavigate`. A wrapper that rejects activation from that callback acts too
 late: every immediate press on a detached root suppresses its own follow-up
 click, and nothing navigates. The wrapper would also make each adapter depend
-on the selected [mode](./0007-configurable-navigation-modes.md). Core already
-owns eligibility, event ordering, and suppression.
+on the selected [mode](./0002-navigation-modes.md). Core already owns
+eligibility, event ordering, and suppression.
 
 - Any framework adapter gets correct ordering by reporting attachment.
-- `createLinkInteraction` gains an optional third parameter that defaults to
-  always active. It sits outside `options` because `update()` replaces options,
-  while the owner reports attachment for the controller's lifetime.
+- `isActive` is an optional third parameter that defaults to always active. It
+  sits outside `options` because `update()` replaces options, while the owner
+  reports attachment for the controller's lifetime.
 - A press on a detached root stays native. The root keeps its region
   ownership, so containing regions leave the link native too; see
-  [ADR 0008](./0008-use-closest-region-for-ordinary-links.md).
+  [link ownership](./0005-coordinate-link-ownership.md).
 - Suppression armed before detachment still applies and settles as usual.
 - A guard that detaches the root cancels immediate navigation, and its
   follow-up click stays suppressed, as with a guard that returns `false`.
