@@ -1,6 +1,6 @@
 ---
 name: fast-link
-description: Fast Link early mouse navigation for links. Integrate, migrate, troubleshoot, or review it when Fast Link is named, when the project uses or is adopting @fast-link/next, @fast-link/react, or @fast-link/core, or when explicitly asked to navigate links on mouse press (pointerdown or mousedown). Touch input, prefetching, and general navigation performance requests alone are outside this skill's scope.
+description: Fast Link provides early mouse link navigation. Integrate, migrate, troubleshoot, or review it when Fast Link is named, when the project uses or is adopting @fast-link/next, @fast-link/react, or @fast-link/core, or when explicitly asked to navigate links on mouse press (pointerdown or mousedown). Touch input, prefetching, and general navigation performance requests alone are outside this skill's scope.
 license: MIT
 ---
 
@@ -14,8 +14,10 @@ click, so releasing away cancels; `native` keeps ordinary link behavior.
 The installed README is the API reference:
 `node_modules/@fast-link/next/README.md` for Next.js App Router, and the
 `@fast-link/react` or `@fast-link/core` README for other frameworks. Read the
-section for the interface you use. This skill covers the decisions the README
-leaves to you.
+section for the interface you use. For upgrades from 0.0.x (`createFastLink`,
+React `useFastLink`, `enabled`), read the 0.1.0 entry in the installed
+package's `CHANGELOG.md`. This skill covers the decisions the README leaves to
+you.
 
 ## Workflow
 
@@ -25,8 +27,7 @@ leaves to you.
 2. Find existing Fast Link components, regions, hooks, and policies, and reuse
    one that fits.
 3. For each target link, establish from code its anchor, click guards,
-   per-link Link options, and router owner. Links you cannot classify stay
-   native.
+   per-link Link options, and router ownership.
 4. Decide each link with the checklist below, then implement or review.
    Import only the packages' public entry points.
 5. Report the changed scope, each check you ran, and the browser checks you
@@ -37,14 +38,14 @@ leaves to you.
 - **Native links**: submit, purchase, delete, sign-out, download, and
   route-handler links; links another app owns (rewrites, multi-zone); links
   you cannot classify.
-- **Guarded links** (`onClick` confirm or validation): a release region
-  accepts during click capture, before the link's `onClick`, and immediate
-  mode runs only `onNavigate`, on press. Use a managed `FastLink` with
-  `mode="release"`, whose `onClick` and `onNavigate` run first, or
-  `data-no-fast-link` on the anchor.
-- **Speed by destination**: on a prefetched or static route, immediate saves
-  the press and release saves almost nothing. On a route that still needs a
-  request, release saves about as much as immediate.
+- **Guarded links** (`onClick` confirm or validation): a release region accepts
+  during click capture, before the link's `onClick`. An immediate region runs no
+  guard, and an immediate `FastLink` runs only `onNavigate`, on press. Use a
+  managed `FastLink` with `mode="release"`, whose `onClick` and `onNavigate` run
+  first, or `data-no-fast-link` on the anchor.
+- **Speed by destination**: on a prefetched or static route, immediate saves the
+  time the button is held and release saves almost nothing. On a route that
+  still needs a request, release saves about as much as immediate.
 - **Immediate mode**: whenever you recommend or keep it, including by omitting
   `mode`, say that releasing away cannot cancel it, which fails WCAG 2.5.2
   Pointer Cancellation.
@@ -59,36 +60,42 @@ leaves to you.
   synchronous: a Promise is an invalid decision and falls back to document
   navigation. `useLinkStatus().pending` does not update for Fast Link
   navigations.
-- **Custom renderers**: render the custom anchor directly; do not wrap it in
-  `next/link` with `legacyBehavior`. Pass the caller's `onClickCapture`,
-  `onNavigate`, and ref (as `forwardedRef`) into `useFastLink`, and spread the
-  hook's bindings after the caller's props. If the renderer is not Next Link,
-  keep client routing for keyboard, touch, and modified clicks with an
-  `onClick` that honors `defaultPrevented` and modifier keys before calling
-  the router, or state the loss.
+- **Custom renderers**: attach the hook's bindings to the element that renders
+  the anchor (Next Link or the renderer's own `<a>`), not to a `next/link`
+  `legacyBehavior` wrapper. Pass the caller's `onClickCapture`, `onNavigate`,
+  and ref (as `forwardedRef`) into `useFastLink`, and spread the hook's bindings
+  after the caller's props. If the renderer is not Next Link, keep client
+  routing for keyboard, touch, and modified clicks with an `onClick` that honors
+  `defaultPrevented` and modifier keys before calling the router, or state the
+  loss.
 - **Regions**: `FastLinkRegion` renders a `display: contents` div, so place it
   where a div is valid HTML, not directly inside `ul`, `ol`, `table`, or `p`.
-  Pass the app's `basePath`.
-- **Ownership**: a managed link (`FastLink`, `useFastLink`, or a controller on
-  the anchor) owns its press over every region, and without `mode` it is
-  immediate even inside a release or native region. An ordinary link takes
-  its mode and policy from its closest region, whether that region is built on
-  Next, React, or core. `data-no-fast-link` works on the anchor or the element
-  where the press starts, not on an ancestor.
-- **Custom adapters**: attach the React binding's `ref` and call
-  `suppressClick` from `onClickCapture` on the same element. Route through the
-  app's router with its base path removed, keeping search and hash. Add no
-  pointer or click listeners or eligibility checks of your own.
+  Pass the app's `basePath`. Place the region inside the DOM subtree it
+  controls; links rendered in a portal or shadow root need their own region.
+- **Anchor and region ownership**: a managed link (`FastLink`, `useFastLink`, or
+  a controller on the anchor) owns its press over every region, in every mode. A
+  `FastLink` or `useFastLink` without `mode` is immediate even inside a release
+  or native region. An ordinary link takes its mode and policy from its closest
+  region, whether that region is built on Next, React, or core.
+  `data-no-fast-link` works on the anchor or the element where the press starts,
+  not on an ancestor.
+- **Custom adapters**: let the controller own pointer handling and
+  eligibility. Attach the React binding's `ref`; in immediate mode, call
+  `suppressClick` from `onClickCapture` on the same element. In release mode,
+  accept the click with `matchClick` and `consume()` in the adapter's click
+  handler, as in the package README's release example. Route through the
+  app's router with its base path removed, keeping search and hash.
 
 ## Verify
 
 Run the project's typecheck, build, and browser checks from its package
 scripts. In a browser:
 
-- Release mode: press and hold; the URL stays until release. Press, move away,
-  and release; nothing navigates.
+- Release mode: press and hold; the URL stays until release, then one
+  navigation runs. Press, move away, and release; nothing navigates.
 - Immediate mode: navigation starts before release, with no second navigation.
-- Keyboard and modified clicks keep their normal behavior, and guards and
-  opt-outs stay effective inside regions.
+- Keyboard and modified clicks keep their normal behavior. A guarded link's
+  confirm still blocks navigation, and a `data-no-fast-link` link keeps its
+  Link options.
 
 Measure the application before claiming a speed-up.
