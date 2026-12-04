@@ -722,7 +722,7 @@ async function expectLog(page, entries) {
 }
 
 // Release preparation runs in the task after pointerdown, so a busy browser can
-// dispatch pointerup and click first and route without it (ADR 0002). Cases
+// dispatch pointerup and click first and route without it (ADR 0002, Release mode, step 1). Cases
 // that expect press-time preparation wait for its policy call before releasing.
 async function waitForPreparation(page, testId) {
   if (expectsPreparation) await expectLog(page, [`${testId}:policy`]);

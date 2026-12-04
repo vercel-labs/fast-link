@@ -1,26 +1,26 @@
 # Choose a navigation mode per root
 
 Starting link navigation before `click` costs release-time cancellation, and
-consumers choose that tradeoff per link or region. One controller per root
+applications choose that tradeoff per link or region. One controller per root
 selects a mode: `immediate`, `release`, or `native`. Which root owns a link is
 decided by [link ownership](./0005-coordinate-link-ownership.md), and whether a
 root is active by [root activity](./0006-enforce-root-activity-in-core.md).
 
 Every mode keeps the same input rules. Core accepts only a plain primary mouse
 `pointerdown` on an eligible same-origin link. Keyboard activation, modified
-clicks, and links that need native handling (for example `data-no-fast-link`,
-a non-self `target`, `download`, a hash-only `href`, a non-link `role`, or a
-nested control) stay on their normal path, and core applies these rules for
-every adapter. Touch and pen stay native: at
-`pointerdown` the contact may still become a tap, scroll, swipe, drag, zoom, or
-long press, a later `pointercancel` cannot undo navigation that has started,
-and waiting for `pointerup` would give up the early start.
+clicks, and links that need native handling (see
+[accepted interactions](../../packages/core/README.md#know-which-interactions-fast-link-accepts))
+stay on their normal path, and core applies these rules for every adapter.
+Touch and pen stay native: at `pointerdown` the contact may still become a tap,
+scroll, swipe, drag, zoom, or long press, a later `pointercancel` cannot undo
+navigation that has started, and waiting for `pointerup` would give up the
+early start.
 
-| Mode        | Navigates                      | Gives up                                                                        | Gains                                             |
-| ----------- | ------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `immediate` | On press                       | Release-time cancellation and click-time guards; `beforeNavigate` runs on press | The whole press, on every route                   |
-| `release`   | On an accepted click           | Gain on prefetched or cached routes                                             | Route work that finishes while the button is held |
-| `native`    | Through ordinary link behavior | All acceleration; it does not force a reload                                    | None; the root still owns its links               |
+| Mode        | Navigates                                                | Gives up                                                                        | Gains                                             |
+| ----------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `immediate` | On press                                                 | Release-time cancellation and click-time guards; `beforeNavigate` runs on press | The whole press, on every route                   |
+| `release`   | On an accepted click                                     | Gain on prefetched or cached routes                                             | Route work that finishes while the button is held |
+| `native`    | Through ordinary link behavior, without forcing a reload | All acceleration                                                                | None; the root still owns its links               |
 
 ## Immediate mode
 
@@ -31,9 +31,10 @@ Cancellation. Sites that need WCAG Level A or AA conformance use `release` or
 
 - Core arms suppression of the follow-up click before it calls
   `beforeNavigate`. The click stays default-prevented when the guard cancels
-  or throws. Suppression never stops propagation, so click handlers still run
-  if their elements remain mounted, but they cannot cancel navigation that has
-  started. Keyboard clicks are not suppressed.
+  or throws. Suppression prevents the default action and lets the click
+  propagate, so click handlers still run if their elements remain mounted, but
+  they cannot cancel navigation that has started. Keyboard clicks are not
+  suppressed.
 - Navigation runs only if the press is still current after `beforeNavigate`:
   a new press at the root, a mode change, destruction, deactivation, or lost
   ownership cancels it. Core then rechecks the live link.
@@ -61,9 +62,9 @@ Core owns the gesture and treats preparation as opaque:
 3. `matchClick` returns a once-only candidate for the matching plain primary
    mouse click. The adapter runs its synchronous guards, then calls
    `consume()`, which rechecks root activity, ownership, and the live link.
-4. The adapter prevents the click's default action and navigates. Next entry
-   points also leave the click prevented when `onNavigate` cancels or throws,
-   as Next Link does. Core never prevents the click or navigates on this path.
+4. The adapter, not core, prevents the click's default action and navigates.
+   Next entry points also leave the click prevented when `onNavigate` cancels
+   or throws, as Next Link does.
 
 A prepared result belongs to the authored `href` and resolved URL captured at
 press; a changed destination still navigates at the click but drops the
@@ -71,7 +72,7 @@ prepared result. The Next adapter reuses preparation only for the same router
 and destination, and current policy must still choose router navigation.
 Policy callback identity, history method, scroll, and transitions do not make
 prepared work stale. Preparation failures leave click-time routing available.
-A failed navigation is never retried, because it may already have started.
+Core does not retry a failed navigation, because it may already have started.
 Discarding preparation does not abort provider work.
 
 Where an adapter accepts decides which guards can cancel. `FastLink` accepts

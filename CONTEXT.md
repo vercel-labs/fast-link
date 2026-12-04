@@ -35,6 +35,21 @@ ordinary links for which it is the closest region. Managed links retain their
 own mode and navigation options.
 _Avoid_: Fast Link nav, Mousedown Nav
 
+**Root**:
+The element a link interaction controller attaches to: an anchor, which is then
+a managed link, or a region containing anchors.
+_Avoid_: Container, host
+
+**Region**:
+A root that is not an anchor. `FastLinkRegion` creates one. Each ordinary link
+follows its closest region.
+_Avoid_: Wrapper, scope
+
+**Active root**:
+A root whose `isActive` callback returns `true`, or that has no callback. A
+press on an inactive root stays native.
+_Avoid_: Mounted root, enabled root
+
 **Managed link**:
 An anchor configured for per-link Fast Link behavior, including in native
 mode.
@@ -83,6 +98,17 @@ _Avoid_: Pointerup, any release
 **Follow-up click**:
 The pointer-generated click associated with an accepted Fast Link interaction.
 _Avoid_: Synthetic click, duplicate click
+
+**Click candidate**:
+The once-only result `matchClick` returns for a click that matches a pending
+release-mode press. The adapter calls `consume()` to accept it or `discard()`
+to drop it.
+_Avoid_: Release candidate, pending click
+
+**Copy**:
+A separately bundled instance of `@fast-link/core` in one JavaScript realm.
+Copies share one coordination registry.
+_Avoid_: Instance, version
 
 **Router ownership**:
 The application's classification of whether its current client router can

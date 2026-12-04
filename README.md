@@ -172,7 +172,7 @@ With `@fast-link/next`, release mode prepares only on a
 [supported Next runtime](./packages/next/README.md#requirements); elsewhere it
 gains nothing. Native mode doesn't change navigation timing.
 
-One lab measurement, in Chromium with Next `16.5.0-canary.65`, a 100 ms added
+One lab measurement used Chromium with Next `16.5.0-canary.65`, a 100 ms added
 round trip, and a 100 ms mouse hold. Times are medians from press to
 destination render:
 

@@ -19,8 +19,9 @@ interface CoordinationState {
   readonly regionOwners: WeakMap<HTMLElement, number>;
 }
 
-// These keys and field meanings are shared between independently bundled versions.
-// Reuse the registry and its collections; compatible additions preserve existing fields.
+// These keys and field meanings are shared between separately bundled copies.
+// Reuse the registry and its collections; field additions preserve existing fields.
+// See docs/adr/0005-coordinate-link-ownership.md#change-the-registry.
 const COORDINATION = Symbol.for('@fast-link/core/coordination');
 export const HANDLED_EVENT = Symbol.for('@fast-link/core/handled-event');
 

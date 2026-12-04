@@ -89,11 +89,12 @@ Decide by what the link does first, then by how its destination loads:
 - `native`: links that perform actions, such as submitting, purchasing,
   deleting, or signing out, and links that open UI, download files, or need URL
   dragging.
-- `release`: links where releasing away must cancel, for example for WCAG Level
-  A or AA; links with click handlers that must run before navigating; apps that
-  rely on Chrome's soft-navigation reporting; and links to routes that usually
-  aren't prefetched, such as dynamic or slow pages, where it saves about as much
-  as immediate mode.
+- `release`:
+  - Links where releasing away must cancel, for example for WCAG Level A or AA.
+  - Links with click handlers that must run before navigating.
+  - Apps that rely on Chrome's soft-navigation reporting.
+  - Links to routes that usually aren't prefetched, such as dynamic or slow
+    pages, where it saves about as much as immediate mode.
 - `immediate`: plain navigation links to prefetched or static pages where
   pressing is enough to commit, such as navigation menus, docs sidebars, and
   pagination. These are the only routes where it's faster than release mode.
@@ -348,14 +349,14 @@ Fast Link does not infer ownership from paths or metadata. Classify foreign or
 unknown ownership as document navigation. An ordinary link inside `AppRegion`
 uses the region policy, while `AppLink` uses its own policy and Link options.
 
-Policies must be synchronous and side-effect-free, and must read current
+A policy must be synchronous and side-effect-free, and must read current
 metadata on each call:
 
-- Immediate calls it once on press, after `onNavigate`.
-- Release calls the policy in the task after an eligible press when preparation
+- Immediate mode calls it once on press, after `onNavigate`.
+- Release mode calls it in the task after an eligible press when preparation
   is available and the click has not been accepted yet, and again after
   accepted-click guards.
-- Native never calls it.
+- Native mode never calls it.
 
 Move analytics, state updates, and other effects to `onNavigate` or
 `onFastNavigate`, which runs once per accepted navigation attempt.
