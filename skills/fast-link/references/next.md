@@ -72,10 +72,12 @@ Keep the wrapper in a position where a div is valid HTML.
 `FastLinkRegion` leaves prefetching to its child links. Each Next Link keeps
 its native prefetch behavior and its own `prefetch` setting.
 
-Ordinary links push history. The region cannot read React Link props from the
-rendered anchor. For a link with `replace`, `scroll`, `onNavigate`,
-`transitionTypes`, or another per-link navigation requirement, choose a
-managed `FastLink` or add `data-no-fast-link` to retain normal Link handling.
+Ordinary links push history. Regions built on core or React link interaction
+controllers follow the same closest-region rule as `FastLinkRegion`. The region
+cannot read React Link props from the rendered anchor. For a link with
+`replace`, `scroll`, `onNavigate`, `transitionTypes`, or another per-link
+navigation requirement, choose a managed `FastLink` or add `data-no-fast-link`
+to retain normal Link handling.
 
 A release region accepts during click capture, before descendant click
 handlers; those handlers run afterward and cannot veto it. An immediate region
