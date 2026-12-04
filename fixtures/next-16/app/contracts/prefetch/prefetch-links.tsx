@@ -5,7 +5,7 @@ import { useEffect, useState, type JSX } from 'react';
 
 import { recordingClick, recordingObserver } from '../log';
 
-// Kept apart from other contract links so their prefetches are not in flight there.
+// Rendered apart from the other contract links, so these links' prefetches are not in flight on their page.
 export function PrefetchLinks(): JSX.Element {
   const [isReady, setIsReady] = useState(false);
   useEffect(() => setIsReady(true), []);

@@ -4,7 +4,7 @@ import { networkVariants } from './report.mjs';
 
 /**
  * Executes the report's recorded workload in one browser. With a positive
- * recorded RTT, `origin` is the delay `proxy`'s and only network navigations run.
+ * recorded RTT, `origin` points at the delay `proxy` and only network navigations run.
  * The caller owns the browser, fixture, and proxy lifetime; each batch closes
  * its contexts.
  */

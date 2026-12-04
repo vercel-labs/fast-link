@@ -23,7 +23,7 @@ pnpm benchmark --output "$results/full.json"
 ### Compare revisions
 
 Run from the head checkout. Use a disposable base checkout with compatible public
-APIs: comparison overwrites its benchmark fixture.
+APIs, because comparison overwrites its benchmark fixture.
 
 ```sh
 pnpm benchmark:compare --base /absolute/path/to/base-checkout --output "$results/comparison"
@@ -185,7 +185,9 @@ Median time saved against Next Link, across the main and confirmation runs:
 - 100 ms RTT, static cold, dynamic cold, and dynamic prefetch: `immediate` 101.4-106.8 ms, `release` 101.3-107.6 ms.
 - 100 ms RTT, static prefetch: `immediate` 102.0-102.4 ms, `release` 0.1-0.4 ms.
 
-The tables show `FastLink`; `FastLinkRegion` medians are within 1 ms of them. Limits:
+The tables show `FastLink`. `FastLinkRegion` medians are within 1 ms of them.
+
+Limits of these results:
 
 - These are lab results, measured under heavy background load from other processes.
 - The holds are fixed lab inputs. Recorded press durations were 85.2-115.1 ms on localhost and 100.5-160.5 ms at 100 ms RTT. Real presses vary, so these are not typical-user gains.

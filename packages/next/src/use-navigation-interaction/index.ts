@@ -38,8 +38,8 @@ export type CommittedNavigation = {
  * the committed inputs, which are published before the binding updates the
  * controller or replaces a caller ref.
  *
- * @param mode The only Next default for an omitted `mode`. Entry points pass
- *   their prop through unchanged.
+ * @param mode Defaults to `immediate`. This is the only place Next applies that
+ *   default; entry points pass their `mode` prop through unchanged.
  */
 export function useNavigationInteraction<
   C extends CommittedNavigation,

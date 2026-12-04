@@ -121,7 +121,7 @@ async function checkScenario(name, page, kind, scenario) {
       bind(ownCore, controllerKind, root, ({ href }) => {
         window.observed.routes.push(`outer:${href}`);
         window.observed.order.push('navigate');
-        // Press kinds change the DOM while navigating; release changes it before release.
+        // Immediate mode changes the DOM while navigating; release mode changes it before release.
         if (controllerKind === 'release') return;
         if (caseName === 'remove-target')
           document.querySelector('#pressed').remove();
@@ -174,7 +174,7 @@ async function checkScenario(name, page, kind, scenario) {
         new URL(request.url()).pathname === '/first',
     );
     await page.mouse.down();
-    // Press kinds navigate before release; release waits for the click.
+    // Immediate mode navigates before release; release mode waits for the click.
     if (isRelease) assert.equal(page.url(), 'http://fast-link.test/');
     else assert.equal(new URL((await navigation).url()).pathname, '/first');
     await page.mouse.up();
@@ -279,7 +279,7 @@ function changePressedLink(page, scenario) {
 }
 
 function expectedRoutes(kind, scenario) {
-  // Link interaction roots use the closest root.
+  // The closest bound root owns the link.
   const owner = scenario.startsWith('copies-') ? 'inner' : 'outer';
   if (kind !== 'release') return [`${owner}:/first`];
   // Release away, or removing the pressed target, cancels activation.
