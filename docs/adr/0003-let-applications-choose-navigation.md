@@ -5,7 +5,7 @@ router cannot handle. Fast Link validates link eligibility; applications
 classify router ownership through a synchronous navigation policy. Adapters
 construct router proposals, and core runs the selected decision.
 
-Core has no default navigation: each adapter supplies the router decision used
+Core has no default decision: each adapter supplies the router decision used
 when no policy is supplied. The Next adapter defaults to the current App
 Router. A supplied policy should choose document navigation for
 foreign or unknown ownership; Fast Link does not infer that ownership.

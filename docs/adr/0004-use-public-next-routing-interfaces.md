@@ -6,9 +6,11 @@ outside Next's public compatibility contract.
 
 `FastLink` delegates rendering, native activation, and prefetching to `next/link`.
 It navigates through the App Router using the original Link routing inputs,
-honoring `onNavigate` cancellation before policy or observation. Release mode
-prepares through the optional public `router.experimental_prepare` API when it
-exists and falls back to ordinary router calls otherwise.
+and a canceled `onNavigate` stops navigation before the navigation-time policy
+or observation runs. In release mode, preparation can call the policy on
+press, before `onNavigate`. Release mode prepares through the optional public
+`router.experimental_prepare` API when it exists and falls back to ordinary
+router calls otherwise.
 The Next `useFastLink` hook shares this routing behavior while leaving rendering
 and prefetching to its caller.
 

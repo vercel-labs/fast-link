@@ -21,12 +21,12 @@ any preparation, policy call, or event claim, and again after an immediate
 guard and before a release click is consumed. A root that loses does no work
 for that interaction.
 
-Core marks each accepted press with the symbol
-`Symbol.for('@fast-link/core/handled-event')` and adds it to a shared `WeakSet`
-for events that cannot hold the property, so nested roots and separately
-bundled copies navigate once. Release clicks are not marked: only one root
-claims each press, and every new press discards pending preparation in its
-document, so at most one candidate can match a click.
+Core sets `Symbol.for('@fast-link/core/handled-event')` to `true` on each
+accepted press and adds the press to a shared `WeakSet` for events that cannot
+hold the property, so nested roots and separately bundled copies navigate
+once. Release clicks are not marked: only one root claims each press, and every
+new press discards pending preparation in its document, so at most one
+candidate can match a click.
 
 ## Shared coordination registry
 
@@ -35,13 +35,13 @@ under `Symbol.for('@fast-link/core/coordination')`. The internal
 [coordination module](../../packages/core/src/coordination/index.ts) owns its
 keys, types, and initialization:
 
-| Field                | Meaning                                                                                                    |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `anchorOwners`       | Live controllers for each managed anchor, in any mode, including disabled controllers from older versions. |
-| `pendingClickOwners` | Callback that consumes an anchor's pending follow-up click.                                                |
-| `suppressedClicks`   | Click events already consumed during capture.                                                              |
-| `handledEvents`      | Accepted presses, including non-extensible events.                                                         |
-| `regionOwners`       | Live link interaction controllers for each containing root, in any mode.                                   |
+| Field                | Meaning                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `anchorOwners`       | Live controller count for each managed anchor, in any mode, including disabled controllers from older versions. |
+| `pendingClickOwners` | Callback that consumes an anchor's pending follow-up click.                                                     |
+| `suppressedClicks`   | Click events already consumed during capture.                                                                   |
+| `handledEvents`      | Accepted presses, including non-extensible events.                                                              |
+| `regionOwners`       | Live link interaction controller count for each containing root, in any mode.                                   |
 
 The registry and handled-event marker are internal contracts between
 independently bundled versions:
@@ -52,10 +52,10 @@ independently bundled versions:
 - A compatible addition initializes its missing field on the existing registry
   before use, and preserves existing field names and meanings, callback
   behavior, and live ownership and suppression state.
-- A schema addition includes mixed-version tests through public controllers,
-  with versions loaded in either order. Both orders preserve anchor ownership,
-  pending click suppression, and event deduplication, including for
-  non-extensible events.
+- A schema addition must include mixed-version tests through public
+  controllers, with versions loaded in either order. Both orders preserve
+  anchor ownership, pending click suppression, and event deduplication,
+  including for non-extensible events.
 - An incompatible change needs an explicit plan for versions to coexist,
   including non-extensible events that rely on `handledEvents`.
 

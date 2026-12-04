@@ -2,22 +2,25 @@
 
 Starting link navigation before `click` costs release-time cancellation, and
 consumers choose that tradeoff per link or region. One controller per root
-selects a mode: `immediate`, `release`, or `native`.
+selects a mode: `immediate`, `release`, or `native`. Which root owns a link is
+decided by [link ownership](./0005-coordinate-link-ownership.md), and whether a
+root is active by [root activity](./0006-enforce-root-activity-in-core.md).
 
 Every mode keeps the same input rules. Core accepts only a plain primary mouse
 `pointerdown` on an eligible same-origin link. Keyboard activation, modified
-clicks, and links that need native handling (`data-no-fast-link`, a non-self
-`target`, `download`, or a nested control) stay on their normal path, and core
-applies these rules for every adapter. Touch and pen stay native: at
+clicks, and links that need native handling (for example `data-no-fast-link`,
+a non-self `target`, `download`, a hash-only `href`, a non-link `role`, or a
+nested control) stay on their normal path, and core applies these rules for
+every adapter. Touch and pen stay native: at
 `pointerdown` the contact may still become a tap, scroll, swipe, drag, zoom, or
 long press, a later `pointercancel` cannot undo navigation that has started,
 and waiting for `pointerup` would give up the early start.
 
-| Mode        | Navigates                      | Gives up                                     | Gains                                             |
-| ----------- | ------------------------------ | -------------------------------------------- | ------------------------------------------------- |
-| `immediate` | On press                       | Release-time cancellation and click guards   | The whole press, on every route                   |
-| `release`   | On an accepted click           | Gain on prefetched or cached routes          | Route work that finishes while the button is held |
-| `native`    | Through ordinary link behavior | All acceleration; it does not force a reload | None; the root still owns its links               |
+| Mode        | Navigates                      | Gives up                                                                        | Gains                                             |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `immediate` | On press                       | Release-time cancellation and click-time guards; `beforeNavigate` runs on press | The whole press, on every route                   |
+| `release`   | On an accepted click           | Gain on prefetched or cached routes                                             | Route work that finishes while the button is held |
+| `native`    | Through ordinary link behavior | All acceleration; it does not force a reload                                    | None; the root still owns its links               |
 
 ## Immediate mode
 
@@ -58,8 +61,9 @@ Core owns the gesture and treats preparation as opaque:
 3. `matchClick` returns a once-only candidate for the matching plain primary
    mouse click. The adapter runs its synchronous guards, then calls
    `consume()`, which rechecks root activity, ownership, and the live link.
-4. The adapter prevents the click's default action and navigates. Core never
-   prevents the click or navigates on this path.
+4. The adapter prevents the click's default action and navigates. Next entry
+   points also leave the click prevented when `onNavigate` cancels or throws,
+   as Next Link does. Core never prevents the click or navigates on this path.
 
 A prepared result belongs to the authored `href` and resolved URL captured at
 press; a changed destination still navigates at the click but drops the
