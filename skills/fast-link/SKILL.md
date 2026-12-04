@@ -1,165 +1,145 @@
 ---
 name: fast-link
-description: Integrate, migrate, troubleshoot, or review Fast Link when named, when the project uses or is adopting @fast-link/next, @fast-link/react, or @fast-link/core, or when explicitly asked for early mouse navigation such as "navigate on pointerdown", "navigate on mousedown", or "navigate on press". General navigation performance requests alone are outside this skill's scope.
+description: Fast Link early mouse navigation for links. Integrate, migrate, troubleshoot, or review it when Fast Link is named, when the project uses or is adopting @fast-link/next, @fast-link/react, or @fast-link/core, or when asked to start link navigation on mouse press (pointerdown). General navigation performance requests alone are outside this skill's scope.
 license: MIT
 ---
 
 # Fast Link
 
-Fast Link starts work for eligible primary-mouse navigation on `pointerdown`.
-Each link or region selects a `mode`:
+Fast Link starts eligible primary-mouse link navigation on press. Each managed
+link or region selects a `mode`:
 
-- `immediate`, the Next default: navigate on press. Use it only where pressing
-  the link is enough to commit; select `release` or `native` elsewhere.
+- `immediate`, the Next default: navigate on press.
 - `release`: prepare right after press, navigate on the accepted click.
   Releasing away cancels.
 - `native`: ordinary link behavior, including client routing.
 
-With `@fast-link/next`, read [Next.js integration](references/next.md) before
-describing any speed difference between release mode and Next Link.
-
-For press timing and opt-outs, see
-[when to use Fast Link](https://github.com/vercel-labs/fast-link#when-to-use-fast-link).
-
-Discuss the [press-time cancellation limitation](https://github.com/vercel-labs/fast-link#known-limitations)
-when directly asked about accessibility or WCAG conformance. Mention it when
-recommending `immediate` mode, including by omitting `mode`. Keep it out of
-other integration advice, acknowledgment requirements, and automatic prompts.
+The installed package's README, CHANGELOG, and types take precedence over this
+skill.
 
 ## Inspect the consumer
 
-Inspect the relevant package manifests, lockfile entries, link components,
-routing configuration, and handlers before choosing an integration. Check the selected
-package's public exports, peer dependencies, and runtime requirements. The
-installed version takes precedence over examples in this skill. If the package
-is absent, resolve a compatible version before adding it for implementation
-work; advice and reviews do not require dependency changes.
+1. Read the manifests and lockfile: the installed Fast Link package and
+   version, and for Next.js the Next and React versions and `next.config`
+   (`basePath`, rewrites, `experimental.prepareNavigation`). Check the
+   package's peer range against them. When the package is absent, add a
+   compatible version only for implementation work.
+2. Trace each target link through aliases, export barrels, and shared packages
+   to its rendered anchor and handlers. Find existing Fast Link components,
+   regions, hooks, and policies, and reuse one that fits this application
+   before adding another.
+3. Establish from code each link's click guards, per-link options, base path,
+   and router ownership. Same origin does not establish router ownership.
 
-Trace the target links through aliases, export barrels, and shared packages to
-their rendered anchors and handlers. Find existing Fast Link components,
-regions, hooks, and policies, then verify which belong to the target application.
-Reuse an applicable integration before adding another or importing the library
-at a consumer. Inspect affected consumers before extending a shared integration.
+Done when every target link has a known anchor, handlers, and router owner, or
+is marked uncertain. Uncertain links stay native.
 
-Establish the navigation region, guards, per-link options, base path, and router
-ownership from code. Keep this inspection bounded to the requested scope and
-its dependencies; ask only for information or decisions the project cannot resolve.
+Then read the reference for the target before choosing imports, changing
+code, or reviewing an integration:
 
-For a Next.js target, read [Next.js integration](references/next.md) before
-selecting imports or changing an integration, including adoption, migration,
-troubleshooting, and review. This applies when links arrive through application
-aliases or shared libraries as well as direct Next Link imports.
+- Next.js App Router: [Next.js integration](references/next.md).
+- Plain DOM, React without Next, or another framework's adapter, including
+  migration from `createFastLink` or React `useFastLink` (removed in 0.1.0):
+  [Core and React adapters](references/adapters.md).
+- Same-origin links that can leave this application, or an adapter that
+  chooses between router and document navigation:
+  [Routing decisions](references/routing.md).
 
-## Decide where early navigation fits
+## Choose a mode for each link
 
-Leave release-sensitive interactions native: confirmations, purchases,
-destructive actions, forms, and links whose drag-to-bookmark behavior matters.
-A same-origin URL can belong to another application; origin alone does not
-establish router ownership.
+Decide by what the link does first:
 
-Inspect click-time behavior before wrapping existing links:
+- `native`: links that submit, purchase, delete, or sign out; links that open
+  UI, download files, or need URL dragging; links you cannot classify.
+- Click guards (`onClick` validation, confirmations): a release region accepts
+  during click capture, before the link's `onClick`. A managed `FastLink` in
+  release mode runs `onClick`, Next Link's checks, and `onNavigate` first. An
+  immediate `FastLink` runs only `onNavigate`, on press, and an immediate
+  region has no press guard. Give a guarded link a managed release-mode
+  `FastLink` or `data-no-fast-link` on its anchor. Move a guard to press only
+  when the user agrees the timing fits.
 
-- A release region accepts during click capture, before an ordinary link's
-  `onClick` or `onNavigate` runs. An immediate region navigates on press.
-- To keep a link's normal behavior, add `data-no-fast-link` to its anchor.
-- When click guards must run first and the link's Next.js options should be
-  preserved, use a managed `FastLink` in release mode.
-- Choose immediate mode only when the guard can run synchronously on press.
-  Don't move a release-time guard earlier without agreement that the timing
-  change fits the interaction.
+Then by how the destination loads:
 
-Then choose by how the destination loads. On routes that still need a network
-request, release mode saves about as much as immediate mode, so prefer
-`release` for links to dynamic or rarely prefetched pages. Immediate mode is
-faster only on prefetched or static routes. Without preparation support,
-release mode is no faster than Next Link; see
-[Next.js integration](references/next.md).
+- Route already prefetched or cached, such as a static page behind a default
+  Next Link: immediate saves the press; release saves almost nothing.
+- Route that still needs a network request (dynamic, `prefetch={false}`):
+  release saves about as much as immediate.
+- With `@fast-link/next`, release mode prepares only on a router with
+  `experimental_prepare` (Next `16.5.0-canary.42` or a later 16.5.0
+  prerelease) and `experimental: { prepareNavigation: true }`. Without both,
+  release mode is no faster than Next Link. Report the gap; change the Next
+  version or flag only with the user's agreement.
+
+Whenever you recommend or keep immediate mode, including by omitting `mode`,
+state that releasing away cannot cancel it, which fails
+[WCAG 2.5.2 Pointer Cancellation](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html);
+sites that need Level A or AA use `release` or `native`. Give the same answer
+to direct accessibility questions, and raise it only in these two cases.
+
+Measure the target application before claiming a speed-up there.
 
 ## Select the interface
 
-Reuse an applicable application integration first. Within that integration:
-
 | Interface                    | Choose it for                                                               |
 | ---------------------------- | --------------------------------------------------------------------------- |
-| Next `FastLink`              | A link with its own Next Link options or synchronous cancellation           |
-| Next `FastLinkRegion`        | A group of ordinary links sharing one navigation policy                     |
+| Next `FastLink`              | A link with its own Next Link options or a click guard                      |
+| Next `FastLinkRegion`        | A group of ordinary links sharing one mode and navigation policy            |
 | Next `useFastLink`           | An existing renderer that must own the anchor and cannot use the components |
 | Core `createLinkInteraction` | Plain DOM or a custom framework adapter                                     |
 | React `useLinkInteraction`   | React lifecycle for a custom adapter                                        |
 
-Use the Next.js reference's selection steps for a Next.js target. For plain DOM
-or other React consumers, read [Core and React adapters](references/adapters.md)
-before choosing `createLinkInteraction` or `useLinkInteraction`. The React
-package supplies lifecycle, not a framework router. `createFastLink` and React
-`useFastLink` were removed in 0.1.0; migrate them with the package changelogs.
-
-When routing requirements call for choosing between router and document
-navigation, also read [Routing decisions](references/routing.md). Introduce a
-policy only for a demonstrated application requirement.
+Add a navigation policy only for a demonstrated routing requirement.
 
 ## Preserve input and event behavior
 
-- Core accepts primary mouse presses. Touch, pen, keyboard activation, modified
-  clicks, downloads, external URLs, non-`_self` targets, hash-only links, and
-  presses on nested controls stay on their normal path.
-- An anchor can omit `role`, use an empty value or only ASCII whitespace, or
-  use a single `link` token. Role matching is case-insensitive and allows
-  surrounding ASCII whitespace: tab, line feed, form feed, carriage return, or
-  space. Other roles and role lists stay native. Presses inside descendants
-  with a `button` role token also stay native.
+- Touch, pen, keyboard, modified and non-primary clicks, downloads, external
+  URLs, non-`_self` targets, hash-only links, nested controls, and non-link
+  roles stay on their normal path. The core README's eligibility rules have
+  the exact checks.
 - Release mode navigates only on the accepted click; the adapter prevents that
   click after accepting it.
-- After immediate navigation, the follow-up pointer click is default-prevented
-  but still propagates, even when the press guard canceled or threw. Click
-  handlers may run if the elements remain mounted; navigation can unmount them
-  before release. A drag away can navigate without producing a click. Required
-  work cannot depend on that click.
-- A managed anchor owns its interaction before containing regions, including
-  in native mode. A managed link without `mode` uses immediate, even inside a
-  release or native region. An ordinary link uses its closest region's mode
-  and policy: a native inner region blocks outer acceleration, and an
-  accelerated inner region works inside a native one.
-- Put `data-no-fast-link` on the anchor or the descendant where a press starts.
-  It is not an ancestor-wide switch. Use `mode="native"` to turn off a region's
-  handling of the ordinary links it owns.
-
-For custom React adapters, attach `ref` and call `suppressClick` from the
-click-capture handler of the same DOM element, before any caller capture
-handler. With Next `useFastLink`, pass caller capture handlers into the hook
-and spread its bindings last.
-Place regions inside the portal or shadow DOM subtree they control. For iframes,
-load and initialize Fast Link inside each controlled frame; see
-[iframe setup](references/adapters.md#iframes).
-
-Keep the browser and framework responsible for native activation. Use the
-package's controller or hook instead of adding parallel pointer/click listeners
-or duplicating eligibility checks.
+- After immediate navigation, the follow-up click is default-prevented but
+  still propagates, even when the press guard canceled or threw. It may never
+  arrive: a drag away navigates without a click, and navigation can unmount
+  the link first. Required work cannot depend on that click.
+- A managed link owns its interaction before containing regions, including in
+  native mode, and uses immediate when it has no `mode`, even inside a release
+  or native region. An ordinary link uses its closest region's mode and
+  policy: a native inner region blocks outer acceleration, and an accelerated
+  inner region works inside a native one.
+- `data-no-fast-link` goes on the anchor or the descendant where a press
+  starts; an ancestor of the anchor does not opt it out. `mode="native"` turns
+  off a region for the ordinary links it owns.
+- Place a region inside the portal or shadow DOM subtree it controls. Each
+  iframe initializes its own Fast Link; see [iframes](references/adapters.md#iframes).
+- Use the package's controller or hook for eligibility, event ownership, and
+  cleanup, and leave native activation to the browser and framework.
 
 ## Implement or review, then verify
 
-Preserve existing rendering, semantics, refs, routing options, and unrelated
-handlers. For a review, report defects with their location and behavioral
-impact; change code only within the requested scope.
+Before implementing, state each link's import path, interface, mode, routing
+authority, and opt-outs, with the source evidence for each. Preserve existing
+rendering, semantics, refs, routing options, and unrelated handlers. For a
+review, report each defect with its location and behavioral impact, and change
+code only within the requested scope.
 
-Before implementation, identify the import path, Fast Link primitive, routing
-authority, and required opt-outs. Explain that choice
-with source evidence; keep uncertain links native until their contract is known.
+Run the consumer's existing typecheck, build, and browser checks, taken from
+its package scripts. Verify in a browser:
 
-Run the consumer's existing install, typecheck, build, and browser checks as
-applicable. Derive commands from its package scripts and configuration. Verify:
+- Release mode: press and hold an eligible link; the URL stays until release.
+  Release; one navigation follows. Press, move away, and release; nothing
+  navigates.
+- Immediate mode: navigation starts before release. Release; no second
+  navigation follows.
+- Keyboard and modified activation keep their normal behavior, including
+  client routing where it existed.
+- Guards, opt-outs, and native managed links stay effective inside regions.
+- History, scroll, base paths, and cross-application routing match the
+  application's requirements where present.
+- Custom refs and controllers survive option changes and clean up when the
+  root changes or unmounts.
 
-- Release mode: press and hold an eligible link and confirm the URL does not
-  change before release; release and confirm one navigation; press, move away,
-  and release to confirm cancellation.
-- Immediate mode: observe navigation before release, then release and confirm
-  there is no second navigation.
-- Keyboard and modified activation retain their normal behavior.
-- Guards, opt-outs, and native managed links remain effective inside regions.
-- History, scroll, base paths, and routing across applications match the
-  application's requirements when those features are present.
-- Custom refs and controllers survive committed option changes and clean up
-  when the root changes or unmounts.
-
-Check critical navigation in the real application when available; mocked router
-tests alone do not establish production routing behavior. Report the changed
-scope, the checks actually run, and any untested browser or router behavior.
+Mocked router tests alone do not establish production routing. Done when the
+report lists the changed scope, each check run with its result, and the
+browser and router behavior left untested.
