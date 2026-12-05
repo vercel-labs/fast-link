@@ -80,8 +80,8 @@ you.
   `data-no-fast-link` works on the anchor or the element where the press starts,
   not on an ancestor.
 - **Custom adapters**: let the controller own pointer handling and
-  eligibility. Attach the React binding's `ref`; in immediate mode, call
-  `suppressClick` from `onClickCapture` on the same element. In release mode,
+  eligibility. Attach the React binding's `ref` and call `suppressClick` from
+  `onClickCapture` on the same element, in every mode. In release mode, also
   accept the click with `matchClick` and `consume()` in the adapter's click
   handler, as in the package README's release example. Route through the
   app's router with its base path removed, keeping search and hash.

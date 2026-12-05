@@ -493,7 +493,9 @@ would take without policy:
 `intent.url` is the resolved URL, including any base path. A region's
 `destination` removes its `basePath`: with `basePath="/docs"`, a link to
 `/docs/overview?tab=1` proposes `/overview?tab=1`. A `FastLink` or
-`useFastLink` destination is its authored `href`.
+`useFastLink` destination is its authored `href`. For an object `href`, it is
+the `pathname` with the rendered search and hash, or the resolved URL when the
+object sets `protocol` or `host`.
 
 | Decision                                  | Action                                                       |
 | ----------------------------------------- | ------------------------------------------------------------ |
