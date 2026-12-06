@@ -375,6 +375,8 @@ Ready
   state before eligibility checks.
 - Destroying the controller clears pending state and removes its listeners.
 
+Guards and keyboard input:
+
 - If `beforeNavigate` returns `false` or throws, navigation does not run and
   the follow-up click remains suppressed.
 - Clicks with `detail: 0`, including keyboard activation, remain native even

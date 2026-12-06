@@ -40,10 +40,9 @@ An adapter wrapper that rejects core's callbacks while detached cannot order
 this correctly:
 
 - Immediate mode arms follow-up click suppression before it calls
-  `beforeNavigate`.
-- A wrapper that rejects activation from that callback acts too late. Every
-  immediate press on a detached root suppresses its own follow-up click, and
-  nothing navigates.
+  `beforeNavigate`, so a wrapper that rejects activation from that callback
+  acts too late. Every immediate press on a detached root suppresses its own
+  follow-up click, and nothing navigates.
 - The wrapper would also make each adapter depend on the selected
   [mode](./0002-navigation-modes.md).
 - Core already owns eligibility, event ordering, and suppression.

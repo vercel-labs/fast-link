@@ -136,8 +136,9 @@ registration, and pending suppression stay in place without a remount.
 
 ## Alternatives considered
 
-- One fixed press-time behavior. Immediate only would leave no conforming
-  accelerated option; release only would give up immediate mode's larger gain.
+- One fixed press-time behavior. Immediate only would leave no accelerated
+  option that keeps release-time cancellation; release only would give up
+  immediate mode's larger gain.
 - Separate controllers per mode. A switch would replace the controller and
   lose its root registration and pending click suppression.
 - Core navigating at the click. Core cannot see adapter guards such as Next

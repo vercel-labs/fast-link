@@ -31,8 +31,8 @@ Release mode prepares on press only when both are true:
 - The router provides `experimental_prepare` (from Next `16.5.0-canary.42`).
 - `next.config` sets `experimental: { prepareNavigation: true }`.
 
-Fast Link detects the API at runtime. Without it, or if preparation throws,
-release mode routes at the accepted click, with no speed gain.
+Fast Link detects the API at runtime. Without the API, or if preparation
+throws, release mode routes at the accepted click, with no speed gain.
 
 Preparation is experimental and tested with Next `16.5.0-canary.65`.
 
@@ -46,10 +46,9 @@ Preparation is experimental and tested with Next `16.5.0-canary.65`.
   miss a navigation that commits while the prepared response is still
   streaming, such as a slow destination.
 
-- When Chrome misses a soft navigation, monitoring tools can attribute later
-  CLS and INP to the previous page.
-- If monitoring relies on this reporting, use release mode on a version listed
-  above.
+When Chrome misses a soft navigation, monitoring tools can attribute later CLS
+and INP to the previous page. If monitoring relies on this reporting, use
+release mode on a version listed above.
 
 ## Install the package
 
@@ -353,13 +352,12 @@ In this example:
 - An ordinary link inside `AppRegion` uses the region policy, while `AppLink`
   uses its own policy and Link options.
 
-When you write a policy:
+Fast Link applies `navigationPolicy` only to accepted early mouse navigation:
 
+- Preserve the application's normal routing across application boundaries for
+  keyboard and touch activation too.
 - Fast Link does not infer ownership from paths or metadata. Classify foreign
   or unknown ownership as document navigation.
-- `navigationPolicy` handles accepted early mouse navigation. Preserve the
-  application's normal routing across application boundaries for keyboard and
-  touch activation too.
 
 A policy must be synchronous and side-effect-free, and must read current
 metadata on each call:
@@ -481,6 +479,8 @@ application-owned anchor. Spread both on that anchor after other props. It accep
 - The shared `mode`, `navigationPolicy`, and `onFastNavigate` options.
 - `forwardedRef` for composing an anchor ref.
 - `onClickCapture`, which runs before acceptance and can cancel with `preventDefault()`.
+
+Behavior:
 
 - In release mode, the supplied `onNavigate` guard runs after `onClickCapture`
   for matching clicks.

@@ -26,33 +26,8 @@ When changing a public contract or a decision recorded in `docs/adr/`, review
 affected package and root READMEs, the ADR (edit it in place), and
 `skills/fast-link/` references against the source, and update stale guidance.
 
-## Framework support
-
-- React adapters support React `>=19 <20`.
-- The Next.js adapter supports Next.js `>=16 <17` and `16.5.0-canary.42` or a
-  later 16.5.0 prerelease (`>=16.5.0-canary.42 <16.5.0`).
-- When adding support for a new major, update the peer ranges and
-  compatibility checks together. CI covers the minimum supported versions and
-  the pinned fixture.
-- Keep the production fixture on a pinned Next.js version within
-  `packages/next`'s peer range.
-- npm admits a prerelease only when the range names a prerelease of the same
-  `major.minor.patch`, so a 16.6.0 canary fails the peer check.
-
-When changing the pinned Next version:
-
-1. Pin `next` exactly in `fixtures/next-16/package.json` and the
-   `packages/next` dev dependencies, within the peer range, then run
-   `pnpm install`.
-2. Once Next's canary line moves past 16.5.0, update or drop the canary clause
-   of the `packages/next` peer range.
-3. Update "Preparation is experimental and tested with Next ..." in
-   `packages/next/README.md`.
-4. Run `pnpm probe:soft-navigation --output FILE` with local Chrome; see the
-   [soft-navigation probe](.agents/skills/testing/SKILL.md#soft-navigation-probe).
-   Update
-   [soft-navigation reporting in Chrome](packages/next/README.md#soft-navigation-reporting-in-chrome),
-   including its tested Next version, when the result or versions change.
+Before changing a framework peer range or the pinned Next.js version, read
+[framework support](docs/framework-support.md).
 
 ## Script organization
 
@@ -108,12 +83,12 @@ node scripts/packaging/test-packed-consumers.mjs <directory> <full-commit-sha>
 Use the full commit SHA as `gitHead`. Preparation inspects package contents and
 writes archive identities and SHA-256 digests to `release-artifacts.json`.
 Run the consumer command under each supported Node.js version against that same
-archive directory.
+archive directory. It installs the `pnpm pack` archives in a fresh app to catch missing
+files and dependency problems that workspace links can hide.
 
-Check the [packed-consumers CI job](.github/workflows/ci.yml) when changing
-exports, dependencies, shipped files, or Node.js requirements. It installs
-`pnpm pack` archives in a fresh app to catch missing files and dependency
-problems that workspace links can hide.
+The [packed-consumers CI job](.github/workflows/ci.yml) runs the same consumer
+check on each supported Node.js version; check its result when changing
+exports, dependencies, shipped files, or Node.js requirements.
 
 All commits must be signed.
 

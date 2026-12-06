@@ -23,6 +23,11 @@ pnpm exec playwright install chromium firefox webkit
 - Run `pnpm format:fix` and `pnpm lint:fix` to fix formatting and lint
   findings.
 - CI runs the checks required for each pull request.
+- If a pull request changes what a package ships (its non-test `src/` files,
+  build configuration, `files` entries such as `README.md` and `CHANGELOG.md`,
+  published manifest fields, publish scripts, or `skills/fast-link/`), CI
+  requires a higher package version and notes for that version at the top of
+  the package's `CHANGELOG.md`.
 
 ## Package boundaries
 

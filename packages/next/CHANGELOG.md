@@ -17,7 +17,7 @@
   native region or a DOM `createLinkInteraction` region. Managed links keep
   their own mode inside every region.
 
-### Additions
+### Additions and updates
 
 - Add `mode` to `FastLink`, `FastLinkRegion`, and `useFastLink`, and export
   `LinkMode`:
@@ -25,30 +25,21 @@
   - Opt-in `release` prepares right after press and navigates on an accepted
     click.
   - `native` leaves navigation to Next Link.
-- Release mode prepares through Next's experimental
-  `router.experimental_prepare` when it's available and the current policy
-  selects router navigation:
+- Release mode:
+  - Prepares through Next's experimental `router.experimental_prepare` when
+    it's available and the current policy selects router navigation.
   - Without it, or if preparation fails, release mode routes at the accepted
-    click.
-  - A failed navigation is never retried.
+    click. A failed navigation is never retried.
+  - `FastLink` navigates after the caller's `onClick`, Next Link's checks, and
+    the caller's `onNavigate`.
+  - Regions and the custom hook accept during click capture, after their
+    supplied guards. Later child click handlers cannot veto the navigation.
+  - Policies must be pure and repeatable: release mode can call them after
+    press and again on click.
 - Widen the Next peer range to `>=16 <17 || >=16.5.0-canary.42 <16.5.0`:
   - This adds Next `16.5.0-canary.42` and every later 16.5.0 prerelease.
   - Release mode prepares only on those prereleases, with
     `experimental: { prepareNavigation: true }` in `next.config`.
-
-### Changes
-
-- In immediate mode, the supplied `onNavigate` runs before policy and
-  navigation.
-- In immediate mode, the follow-up click stays prevented even when
-  `onNavigate` cancels or throws.
-- In release mode, `FastLink` navigates after the caller's `onClick`, Next
-  Link's checks, and the caller's `onNavigate`.
-- In release mode, regions and the custom hook accept during click capture,
-  after their supplied guards. Later child click handlers cannot veto the
-  navigation.
-- Policies must be pure and repeatable. Release mode can call them after press
-  and again on click.
 - Receive `FastLink` refs through React 19's `ref` prop.
 - Update the core and React dependencies to `^0.1.0`.
 

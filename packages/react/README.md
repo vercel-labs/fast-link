@@ -64,7 +64,7 @@ export function AppRegion({
 }
 ```
 
-Each mode in this example:
+Each mode:
 
 - Immediate: primary mouse navigation inside the region calls `route` on
   `pointerdown`, and `suppressClick` prevents the follow-up click.

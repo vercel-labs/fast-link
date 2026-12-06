@@ -24,7 +24,7 @@ pages.
 
 - Immediate mode, the Next default, fits only links where pressing is enough to
   commit to navigation.
-- Elsewhere, opt into `mode="release"` or opt out.
+- For other links, opt into `mode="release"` or opt out.
 - See [Which mode to use](./packages/next/README.md#which-mode-to-use) for
   recommendations by link and route type.
 
@@ -172,6 +172,8 @@ was held:
   cached gains almost nothing.
 - A click with no measurable hold gains nothing in either mode.
 
+Mode and runtime limits:
+
 - With `@fast-link/next`, release mode prepares only on a
   [supported Next runtime](./packages/next/README.md#requirements); elsewhere it
   gains nothing.
@@ -201,7 +203,7 @@ Longer presses save more, up to the route's own request time in release mode.
 ### Immediate mode
 
 - Releasing away doesn't cancel navigation, and Fast Link has no abort or undo.
-- This fails
+- Immediate mode fails
   [WCAG 2.5.2: Pointer Cancellation (Level A)](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html);
   see [failure F101](https://www.w3.org/WAI/WCAG22/Techniques/failures/F101).
   Sites that need WCAG Level A or AA conformance should use `release` or
