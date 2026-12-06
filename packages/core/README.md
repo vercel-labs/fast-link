@@ -1,9 +1,12 @@
 # ▲ @fast-link/core
 
 `@fast-link/core` starts work for eligible same-origin link navigation on a
-primary mouse press. It can navigate on press, or start preparing right after
-press and navigate on the accepted click. Use it with plain DOM elements or as
-the interaction layer for a framework adapter.
+primary mouse press.
+
+- It can navigate on press, or start preparing right after press and navigate
+  on the accepted click.
+- Use it with plain DOM elements or as the interaction layer for a framework
+  adapter.
 
 For Next.js App Router applications, use
 [`@fast-link/next`](https://github.com/vercel-labs/fast-link/tree/main/packages/next)
@@ -13,9 +16,8 @@ For press timing and opt-outs, see
 [when to use Fast Link](https://github.com/vercel-labs/fast-link#when-to-use-fast-link).
 
 Sites requiring WCAG Level A or AA conformance should not use immediate mode.
-Release mode keeps release-time cancellation, but opting in doesn't by itself
-establish conformance.
-See the [accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
+Release mode keeps release-time cancellation. See the
+[accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
 
 ## Requirements
 
@@ -90,17 +92,20 @@ const fastLink = createLinkInteraction(root, {
 });
 ```
 
-Primary mouse navigation starts on `pointerdown`, and core prevents the
-follow-up click. Call `fastLink.destroy()` when the root leaves the document.
-To use a client router, call it from `navigate`. Core validates the link before
-it calls `navigate`; the caller remains responsible for history, scroll, route
-state, and transitions.
+- Primary mouse navigation starts on `pointerdown`, and core prevents the
+  follow-up click.
+- Call `fastLink.destroy()` when the root leaves the document.
+- To use a client router, call it from `navigate`. Core validates the link
+  before it calls `navigate`; the caller remains responsible for history,
+  scroll, route state, and transitions.
 
-Avoid capture-phase `stopPropagation()` on clicks above an immediate root. It
-stops the follow-up click before core can prevent it, including from a React
-ancestor's `onClickCapture` whenever the React root container contains the
-immediate root. If the source link is still mounted at release, the click then
-also performs a document navigation.
+Avoid capture-phase `stopPropagation()` on clicks above an immediate root:
+
+- It stops the follow-up click before core can prevent it.
+- This includes a React ancestor's `onClickCapture` whenever the React root
+  container contains the immediate root.
+- If the source link is still mounted at release, the click then also performs
+  a document navigation.
 
 ## Navigate on the accepted click
 
@@ -231,12 +236,15 @@ always active. While it returns `false`:
 
 #### Release mode
 
-`prepare` runs in the task after an eligible primary mouse press and must not
-navigate. It runs only while the gesture is still pending, the root is active,
-and the root still owns the link. A click matched before then gets
-`prepared: null`. Core stores its return value without checking whether the
-work is ready or providing a way to abort it. If `prepare` throws, core ignores
-the error so the adapter can still handle the click.
+- `prepare` runs in the task after an eligible primary mouse press and must
+  not navigate.
+- It runs only while the gesture is still pending, the root is active, and the
+  root still owns the link.
+- A click matched before then gets `prepared: null`.
+- Core stores its return value without checking whether the work is ready or
+  providing a way to abort it.
+- If `prepare` throws, core ignores the error so the adapter can still handle
+  the click.
 
 Handle the click in this order:
 
@@ -260,11 +268,12 @@ it, and the root's activity. It returns one of these results:
 | `{ intent, prepared: value }` | The click can navigate using the current intent and the stored preparation.                                                     |
 | `{ intent, prepared: null }`  | The click can navigate, but no preparation can be reused. This includes a changed destination and a click before `prepare` ran. |
 
-New input, cancellation, dragging, release away, blur, a mode change, and
-destruction invalidate preparation, including while cancellation handlers run.
-A release cancels a `prepare` call that has not run yet, and a release with no
-click expires on the next timer turn. Discarding preparation does not abort the
-work started by `prepare`.
+- New input, cancellation, dragging, release away, blur, a mode change, and
+  destruction invalidate preparation, including while cancellation handlers
+  run.
+- A release cancels a `prepare` call that has not run yet.
+- A release with no click expires on the next timer turn.
+- Discarding preparation does not abort the work started by `prepare`.
 
 #### Immediate mode
 
@@ -293,26 +302,35 @@ ordinary links, so containing regions leave them native too.
 | `discard()`            | Drops release-mode preparation and matched candidates. Never clears follow-up click suppression.                                          |
 | `destroy()`            | Discards pending work and suppression, removes listeners, and releases the root's ownership. Repeated calls and later updates do nothing. |
 
-Follow-up click suppression belongs to the root. It survives mode, option, and
-`href` changes, including a change to native mode. It prevents the click's
-default action without stopping propagation and settles on the matching click,
-the next `pointerdown` at the root, or destruction. Detail-zero clicks and
-clicks outside the accepted anchor stay native. Pass the native event to
-`suppressClick`; when it returns `true`, a framework should also prevent its
-own event wrapper.
+Follow-up click suppression belongs to the root:
+
+- It survives mode, option, and `href` changes, including a change to native
+  mode.
+- It prevents the click's default action without stopping propagation.
+- It settles on the matching click, the next `pointerdown` at the root, or
+  destruction.
+- Detail-zero clicks and clicks outside the accepted anchor stay native.
+- Pass the native event to `suppressClick`. When it returns `true`, a framework
+  should also prevent its own event wrapper.
 
 Framework adapters call `suppressClick(event)` from a click-capture handler
-that runs before descendant capture handlers. A containing controller can
-suppress a managed descendant's pending click, including one from a separately
-bundled copy. Calls after destroy do nothing. Use `@fast-link/react` to supply
-this capture binding in React rather than implementing it in an app.
+that runs before descendant capture handlers:
+
+- A containing controller can suppress a managed descendant's pending click,
+  including one from a separately bundled copy.
+- Calls after destroy do nothing.
+- Use `@fast-link/react` to supply this capture binding in React rather than
+  implementing it in an app.
 
 ### `validateFastNavigationDecision`
 
 Validates an unknown value and returns a frozen copy of a supported router or
-document decision. Invalid values, including thenables, throw `TypeError`.
-Extra fields are ignored. This function performs no navigation or observation;
-use it for speculative classification without the runner's document fallback.
+document decision.
+
+- Invalid values, including thenables, throw `TypeError`.
+- Extra fields are ignored.
+- This function performs no navigation or observation. Use it for speculative
+  classification without the runner's document fallback.
 
 ### `FastLinkIntent`
 
@@ -328,9 +346,9 @@ base path may need to derive its route from `href` or application metadata on
 
 ## Understand event ordering
 
-This section describes immediate mode. Core checks eligibility and claims an accepted primary mouse press before
-calling navigation callbacks. It remembers the anchor so it can prevent the
-later pointer click's default navigation:
+This section describes immediate mode. Core checks eligibility and claims an
+accepted primary mouse press before calling navigation callbacks. It remembers
+the anchor so it can prevent the later pointer click's default navigation:
 
 ```text
 Ready
@@ -357,13 +375,13 @@ Ready
   state before eligibility checks.
 - Destroying the controller clears pending state and removes its listeners.
 
-If `beforeNavigate` returns `false` or throws, navigation does not run and the
-follow-up click remains suppressed.
-
-Clicks with `detail: 0`, including keyboard activation, remain native even after
-a pointer interaction whose click was lost. If the follow-up never arrives,
-a later scripted positive-detail click on the same anchor can still be
-suppressed; its event fields do not distinguish it from the missing follow-up.
+- If `beforeNavigate` returns `false` or throws, navigation does not run and
+  the follow-up click remains suppressed.
+- Clicks with `detail: 0`, including keyboard activation, remain native even
+  after a pointer interaction whose click was lost.
+- If the follow-up never arrives, a later scripted positive-detail click on the
+  same anchor can still be suppressed. Its event fields do not distinguish it
+  from the missing follow-up.
 
 ## Share navigation decisions in an adapter
 
@@ -412,29 +430,47 @@ makes no router-ownership assumptions.
 | `{ kind: 'document', method: 'assign' }`  | Load the validated URL with a new history entry              |
 | `{ kind: 'document', method: 'replace' }` | Load the validated URL and replace the current history entry |
 
-`runFastNavigation` uses `defaultRouterDecision` only when `policy` is absent. A
-policy runs once and synchronously. Extra decision properties are ignored.
+- `runFastNavigation` uses `defaultRouterDecision` only when `policy` is
+  absent.
+- A policy runs once and synchronously.
+- Extra decision properties are ignored.
 
-The runner captures the URL before policy evaluation, validates the decision,
-calls `observe` with a frozen snapshot, and attempts one selected action. An
-observer error does not prevent navigation. A router error is surfaced without
-document fallback. A throwing policy or invalid decision attempts document
-assign before surfacing the policy error. If navigation also throws after a
-policy or observer error, the navigation error takes precedence.
+The runner:
+
+1. Captures the URL before policy evaluation.
+2. Validates the decision.
+3. Calls `observe` with a frozen snapshot.
+4. Attempts one selected action.
+
+Errors:
+
+- An observer error does not prevent navigation.
+- A router error is surfaced without document fallback.
+- A throwing policy or invalid decision attempts document assign before
+  surfacing the policy error.
+- If navigation also throws after a policy or observer error, the navigation
+  error takes precedence.
 
 ## Understand controller ownership
 
-A live controller attached directly to an anchor owns its press before any
-containing controller, including in native mode. Destroying the anchor
-controller returns ownership to the containing controller. Multiple controllers
-and separately bundled copies share ownership registration, and cleanup removes
-only the destroyed controller.
+Anchor controllers:
 
-Link interaction regions register when created, in every mode. An ordinary link
-belongs to its closest link interaction region, which supplies its mode. A
-native inner region keeps containing link interaction regions from accelerating
-its links, and an accelerated inner region works inside a native one. A losing
-region does no preparation or navigation for that interaction.
+- A live controller attached directly to an anchor owns its press before any
+  containing controller, including in native mode.
+- Destroying the anchor controller returns ownership to the containing
+  controller.
+- Multiple controllers and separately bundled copies share ownership
+  registration, and cleanup removes only the destroyed controller.
+
+Regions:
+
+- Link interaction regions register when created, in every mode.
+- An ordinary link belongs to its closest link interaction region, which
+  supplies its mode.
+- A native inner region keeps containing link interaction regions from
+  accelerating its links.
+- An accelerated inner region works inside a native one.
+- A losing region does no preparation or navigation for that interaction.
 
 ## Related packages
 

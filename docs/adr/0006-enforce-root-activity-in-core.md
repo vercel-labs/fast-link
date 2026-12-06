@@ -1,18 +1,28 @@
 # Enforce root activity in core
 
-A framework ref can detach a root and reattach it within one commit, so the
-adapter keeps the controller alive while the root is detached. Core enforces
-whether the root is active, and adapters only report it.
+Core enforces whether a root is active, and adapters only report it.
 
-Until the controller is destroyed it still receives input, and a guard or
-caller ref cleanup can dispatch a press while the root is detached. A press on
-a detached root stays native: core claims, prepares, arms click suppression,
-and lets navigation proceed only while the root is active.
+- A framework ref can detach a root and reattach it within one commit, so the
+  adapter keeps the controller alive while the root is detached.
+- Until the controller is destroyed it still receives input.
+- A guard or caller ref cleanup can dispatch a press while the root is
+  detached.
 
-`createLinkInteraction` accepts an optional `isActive` callback. It checks it
-before claiming a press, preparing, or arming follow-up click suppression, and
-again before an immediate press navigates or a release click is matched or
-consumed. The React root binding passes its `isAttached` check.
+## Decision
+
+A press on a detached root stays native. Core claims, prepares, arms click
+suppression, and lets navigation proceed only while the root is active.
+
+`createLinkInteraction` accepts an optional `isActive` callback. Core checks
+it:
+
+- Before claiming a press, preparing, or arming follow-up click suppression.
+- Again before an immediate press navigates or a release click is matched or
+  consumed.
+
+The React root binding passes its `isAttached` check.
+
+## Consequences
 
 - Any framework adapter gets correct ordering by reporting attachment.
 - `isActive` is an optional third parameter that defaults to always active. It
@@ -27,18 +37,24 @@ consumed. The React root binding passes its `isAttached` check.
 ## Alternative considered
 
 An adapter wrapper that rejects core's callbacks while detached cannot order
-this correctly. Immediate mode arms follow-up click suppression before it calls
-`beforeNavigate`. A wrapper that rejects activation from that callback acts too
-late: every immediate press on a detached root suppresses its own follow-up
-click, and nothing navigates. The wrapper would also make each adapter depend
-on the selected [mode](./0002-navigation-modes.md). Core already owns
-eligibility, event ordering, and suppression.
+this correctly:
 
-Implementation: [link interaction](../../packages/core/src/link-interaction/index.ts),
-its [gesture engine](../../packages/core/src/link-interaction/click-gesture.ts),
-and the [React root binding](../../packages/react/src/root-binding/index.ts). The
-root activity cases in the
-[link interaction tests](../../packages/core/src/link-interaction/index.test.ts)
-cover detached presses, guards, release clicks, and earlier suppression. The core
-[README](../../packages/core/README.md#createlinkinteraction) documents the
-caller contract.
+- Immediate mode arms follow-up click suppression before it calls
+  `beforeNavigate`.
+- A wrapper that rejects activation from that callback acts too late. Every
+  immediate press on a detached root suppresses its own follow-up click, and
+  nothing navigates.
+- The wrapper would also make each adapter depend on the selected
+  [mode](./0002-navigation-modes.md).
+- Core already owns eligibility, event ordering, and suppression.
+
+## Implementation and tests
+
+- Implementation: [link interaction](../../packages/core/src/link-interaction/index.ts),
+  its [gesture engine](../../packages/core/src/link-interaction/click-gesture.ts),
+  and the [React root binding](../../packages/react/src/root-binding/index.ts).
+- The root activity cases in the
+  [link interaction tests](../../packages/core/src/link-interaction/index.test.ts)
+  cover detached presses, guards, release clicks, and earlier suppression.
+- The core [README](../../packages/core/README.md#createlinkinteraction)
+  documents the caller contract.
