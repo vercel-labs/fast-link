@@ -17,7 +17,8 @@ export type FastNavigationDecision = FastRouterDecision | FastDocumentDecision;
 
 /**
  * Selects and runs navigation synchronously for an accepted Fast Link intent.
- * The caller must claim the press before calling this function.
+ * Pass only an intent a link interaction controller accepted, from `navigate`
+ * or `PreparedClick.consume()`.
  *
  * - With no policy, uses `defaultRouterDecision`.
  * - Extra decision properties are ignored. Omitted `scroll` keeps the
@@ -43,7 +44,7 @@ export function runFastNavigation(
   const location = intent.anchor.ownerDocument.defaultView?.location;
   let decision: FastNavigationDecision;
   try {
-    decision = validateDecision(
+    decision = validateFastNavigationDecision(
       options.policy === undefined
         ? options.defaultRouterDecision
         : options.policy(),
@@ -61,20 +62,28 @@ export function runFastNavigation(
   }
 }
 
-function validateDecision(value: unknown): FastNavigationDecision {
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    typeof Reflect.get(value, 'then') !== 'function'
-  ) {
-    const kind = Reflect.get(value, 'kind');
+/**
+ * Returns a frozen copy of a router or document decision without extra properties.
+ *
+ * @throws {TypeError} If `value` is not a valid decision, including a thenable.
+ */
+export function validateFastNavigationDecision(
+  value: unknown,
+): FastNavigationDecision {
+  // Policy output is untrusted; these property checks are its runtime validation.
+  const candidate =
+    value !== null && typeof value === 'object'
+      ? (value as Record<string, unknown>)
+      : null;
+  if (candidate && typeof candidate.then !== 'function') {
+    const { kind } = candidate;
     if (kind === 'router') {
-      const scroll: unknown = Reflect.get(value, 'scroll');
+      const { scroll } = candidate;
       if (scroll === undefined) return Object.freeze({ kind });
       if (typeof scroll === 'boolean') return Object.freeze({ kind, scroll });
     }
     if (kind === 'document') {
-      const method: unknown = Reflect.get(value, 'method');
+      const { method } = candidate;
       if (method === 'assign' || method === 'replace')
         return Object.freeze({ kind, method });
     }

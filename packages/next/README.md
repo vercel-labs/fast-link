@@ -1,25 +1,54 @@
 # ▲ @fast-link/next
 
-`@fast-link/next` starts eligible primary-mouse navigation on `pointerdown` in
-a Next.js App Router application. It provides components for existing link
-regions and individual links, plus a hook for custom renderers.
+`FastLink`, `FastLinkRegion`, and `useFastLink` start App Router navigation
+work on mouse press. Each takes a `mode`:
+
+- `immediate` (the default) navigates on press.
+- `release` prepares on press and navigates on the click.
+
+See [Choose a navigation mode](#choose-a-navigation-mode).
 
 For press timing and opt-outs, see
 [when to use Fast Link](https://github.com/vercel-labs/fast-link#when-to-use-fast-link).
 
 [Install](#install-the-package) · [Choose an interface](#choose-an-interface) ·
+[Modes](#choose-a-navigation-mode) ·
 [One link](#configure-one-link) · [Regions and base paths](#add-fast-link-to-a-navigation-region) ·
 [Navigation and pending state](#understand-navigation-and-click-behavior) ·
 [Routing policies](#route-links-across-application-boundaries) ·
 [Custom renderers](#build-a-custom-renderer) · [API reference](#api-reference)
 
-Sites requiring WCAG Level A or AA conformance should leave Fast Link disabled.
-See the [accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
+See the [runtime limitations](https://github.com/vercel-labs/fast-link#known-limitations).
 
 ## Requirements
 
-Supports Node.js 22 or later, with Next.js 16 (`>=16 <17`) and React 19 (`>=19 <20`).
+Supports Node.js 22 or later, with stable Next.js 16, Next `16.5.0-canary.42`
+or a later 16.5.0 prerelease, and React 19 (`>=19 <20`).
 Requires the Next.js App Router.
+
+Release mode prepares on press only when both are true:
+
+- The router provides `experimental_prepare` (from Next `16.5.0-canary.42`).
+- `next.config` sets `experimental: { prepareNavigation: true }`.
+
+Fast Link detects the API at runtime. Without the API, or if preparation
+throws, release mode routes at the accepted click, with no speed gain.
+
+Preparation is experimental and tested with Next `16.5.0-canary.65`.
+
+### Soft-navigation reporting in Chrome
+
+- Immediate mode: Chrome doesn't report these navigations, because they start
+  on press, before the click where Chrome starts tracking one.
+- Release mode: Chrome 158 reports these navigations as soft navigations with
+  Next `16.5.0-canary.63` or later (tested with `16.5.0-canary.65`). With
+  preparation on `16.5.0-canary.42` through `canary.62`, Chrome 157 and 158
+  miss a navigation that commits while the prepared response is still
+  streaming, such as a slow destination.
+
+When Chrome misses a soft navigation, monitoring tools can attribute later CLS
+and INP to the previous page. If monitoring relies on this reporting, use
+release mode on a version listed above.
 
 ## Install the package
 
@@ -38,6 +67,90 @@ is included at `skills/fast-link/SKILL.md`.
 | `FastLinkRegion` | Existing links sharing one navigation policy  |
 | `useFastLink`    | A custom component that renders the anchor    |
 
+## Choose a navigation mode
+
+Every interface accepts `mode`:
+
+| Mode                  | Behavior                                                                             | Speed gain                                     |
+| --------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `immediate` (default) | Navigates on mouse press. Releasing away or a later click can't cancel it.           | The whole press, on every route                |
+| `release`             | Prepares after mouse press; navigates on the accepted click. Releasing away cancels. | Only route work that finishes during the press |
+| `native`              | Leaves navigation to Next Link or the renderer, including client routing.            | None                                           |
+
+```tsx
+<FastLink href="/pricing">Navigate on press</FastLink>
+<FastLink href="/pricing" mode="release">Prepare after press, navigate on click</FastLink>
+<FastLink href="/pricing" mode="native">Ordinary Next Link behavior</FastLink>
+```
+
+- Release mode saves less because it still navigates at the click. A
+  prefetched or cached route has nothing left to overlap.
+- Without [preparation support](#requirements), release mode gains nothing.
+- See the
+  [lab measurements](https://github.com/vercel-labs/fast-link#how-much-faster).
+
+### Which mode to use
+
+Decide by what the link does first, then by how its destination loads:
+
+- `native`: links that perform actions, such as submitting, purchasing,
+  deleting, or signing out, and links that open UI, download files, or need URL
+  dragging.
+- `release`:
+  - Links where releasing away must cancel, for example for WCAG Level A or AA.
+  - Links with click handlers that must run before navigating.
+  - Apps that rely on Chrome's soft-navigation reporting.
+  - Links to routes that usually aren't prefetched, such as dynamic or slow
+    pages, where it saves about as much as immediate mode.
+- `immediate`: plain navigation links to prefetched or static pages where
+  pressing is enough to commit, such as navigation menus, docs sidebars, and
+  pagination. These are the only routes where it's faster than release mode.
+
+Release mode needs [preparation support](#requirements). Without it, release
+mode is no faster than Next Link, so choose between `immediate` and `native`.
+
+- Every mode leaves touch, pen, keyboard, and modified input native.
+- Changing `mode` doesn't remount the link.
+
+### Immediate mode tradeoffs
+
+- Releasing away can't cancel navigation. Sites that need WCAG Level A or AA
+  conformance should use `release` or `native`; see the
+  [accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
+- `onNavigate` runs on press, before policy and navigation, and can cancel with
+  `preventDefault()`. Click handlers can't, because they run after navigation
+  starts.
+- The follow-up click is default-prevented, even when `onNavigate` cancels or
+  throws, and still propagates.
+- Regions have no press guard. Add `data-no-fast-link` to a region link that
+  needs one.
+- Avoid capture-phase `stopPropagation()` on clicks above immediate links,
+  including a React ancestor's `onClickCapture` (the App Router hydrates on
+  `document`). It stops the follow-up click before Fast Link can prevent it, so
+  a link still mounted at release also performs a document navigation.
+- Chrome doesn't report these navigations as soft navigations; see
+  [soft-navigation reporting](#soft-navigation-reporting-in-chrome).
+
+### Release mode tradeoffs
+
+- The speed gain is smaller, as described above.
+- `FastLink` runs your `onClick`, Next Link's checks, and your `onNavigate`
+  before navigating. Regions and `useFastLink`
+  [accept during click capture](#leave-one-region-link-on-its-normal-path), so
+  child click handlers can't cancel.
+- Releasing away discards Fast Link's prepared navigation but doesn't abort the
+  route request Next already started.
+
+### Migrate from `enabled`
+
+`mode` replaces `enabled`. Omitting `mode` keeps press-time navigation.
+
+| Before               | After                                    |
+| -------------------- | ---------------------------------------- |
+| `enabled={false}`    | `mode="native"`                          |
+| `enabled={isFast}`   | `mode={isFast ? 'immediate' : 'native'}` |
+| `enabled` or omitted | Omit `mode`, or use `mode="immediate"`   |
+
 ## Configure one link
 
 Use `FastLink` when one link needs its own Next.js behavior:
@@ -55,8 +168,12 @@ export function AccountLink() {
 ```
 
 - Supports [Next Link options](#fastlink), including object `href`.
+- Runs caller `onNavigate` before navigating; in release mode, `onClick` runs
+  first too.
 - Preserves Next Link prefetching and native activation.
-- Keeps its own options and policy inside a `FastLinkRegion`, even when disabled.
+- Keeps its own mode, options, and policy inside every `FastLinkRegion`,
+  including in native mode. A `FastLink` without `mode` uses immediate even
+  inside a release or native region.
 
 ## Add Fast Link to a navigation region
 
@@ -78,10 +195,11 @@ export default function Navigation() {
 }
 ```
 
-- Use `FastLink` for per-link options. It keeps its own options and policy inside
-  a region.
+- Use `FastLink` for per-link options. It keeps its own mode, options, and
+  policy inside a region.
 - Regions cannot read Next Link options from ordinary rendered anchors.
-
+- An ordinary link uses its closest region's mode and policy, so an
+  accelerated region works inside a native one.
 - Server Components can pass the link subtree as children.
 - The wrapper is a `display: contents` div, with no layout box.
   Keep a semantic element such as `nav` inside it.
@@ -131,39 +249,42 @@ export function AccountLink() {
 ```
 
 - Opt out for click-time guards or Link options the region cannot read.
-- Descendant `onPointerDownCapture` can prevent or stop the press before the
-  region listener. Bubble handlers run too late to cancel early navigation.
+- In release mode, regions and `useFastLink` accept during click capture, after
+  their supplied guards. Later child handlers cannot veto that navigation; use
+  `FastLink` when they must run first.
 - Define callbacks in a Client Component.
 
 ## Understand navigation and click behavior
 
-- Click-time guards: opt out if they must run before navigation.
-- API routes or another application's pages: choose an explicit routing policy
-  or opt out. See [application boundaries](#route-links-across-application-boundaries).
+### Release-mode navigation
 
-For an accepted primary mouse press, a managed link calls Next.js Link's
-`onNavigate` prop before selecting navigation. Ordinary region links skip that
-callback.
+1. When preparation is available, Fast Link checks the navigation policy in
+   the task after an eligible mouse press.
+2. If the policy chooses App Router navigation, Fast Link prepares the
+   destination without changing the URL, history, or page content. A click
+   accepted before that task routes without preparation.
+3. On click, `FastLink` runs your `onClick`, Next Link's checks, and your
+   `onNavigate`; either callback can cancel.
+4. Navigation then uses the latest policy, history, scroll, and transition
+   options. Fast Link reuses preparation only when the router and destination
+   still match.
 
-| Condition                                     | Navigation                                                                   |
-| --------------------------------------------- | ---------------------------------------------------------------------------- |
-| Managed `onNavigate` calls `preventDefault()` | Cancel early navigation; skip policy and `onFastNavigate`.                   |
-| No `navigationPolicy`                         | Use the current App Router.                                                  |
-| Policy chooses `{ kind: 'router' }`           | Use Next's destination and history method, with an optional scroll override. |
-| Policy chooses `{ kind: 'document', method }` | Load the validated URL using document `assign` or `replace`.                 |
+| Condition                                                  | Navigation                                                                                                     |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Managed `onClick` or `onNavigate` calls `preventDefault()` | Cancel navigation; skip click-time policy and observation. A press-time policy call may already have occurred. |
+| No `navigationPolicy`                                      | Use the current App Router.                                                                                    |
+| Policy chooses `{ kind: 'router' }`                        | Use Next's destination and history method, with an optional scroll override.                                   |
+| Policy chooses `{ kind: 'document', method }`              | Load the validated URL using document `assign` or `replace`.                                                   |
 
 - For uncanceled navigation, `onFastNavigate(intent, decision)` observes the
   selected decision before navigation is attempted.
 - Policy cannot cancel navigation or rewrite the router destination or history
   method.
-- The matching follow-up pointer click is default-prevented, even after managed
-  `onNavigate` cancellation. It cannot trigger default navigation but still
-  propagates to mounted link and ancestor handlers.
-- A route may unmount handlers before release. Dragging away may navigate
-  without producing a click.
-- An `onPointerDown` bubble guard runs after early navigation. Use synchronous
-  `onNavigate` cancellation for press-time validation; opt out for release-time
-  validation.
+- Release away, drag, cancellation, root replacement, and unmount discard
+  preparation. A click stopped before Next Link's handler keeps the browser's
+  default navigation unless the stopping handler also prevents default.
+
+### Input that stays native
 
 Native behavior remains for:
 
@@ -172,17 +293,7 @@ Native behavior remains for:
   and `data-no-fast-link` opt-outs.
 
 See core's [eligibility rules](https://github.com/vercel-labs/fast-link/tree/main/packages/core#know-which-interactions-fast-link-accepts).
-Use `enabled={false}` to disable a component's early navigation.
-
-Other integration rules:
-
-- Keyboard and touch activation skip `navigationPolicy`; preserve the
-  application's normal routing for those inputs.
-- With `as` or `legacyBehavior`, `FastLink` stays on the normal Link path.
-  Legacy behavior attaches no controller to the anchor; add `data-no-fast-link`
-  when that anchor needs native handling inside a region.
-- Committed option updates preserve pending click suppression. Removing or
-  replacing the root destroys the old controller and clears pending suppression.
+Use `mode="native"` to keep normal link behavior.
 
 ### Pending state
 
@@ -196,10 +307,6 @@ Other integration rules:
 
 Supply a policy when the current App Router does not own every same-origin
 destination. Bind the policy once in reusable Client Component wrappers:
-
-`navigationPolicy` handles accepted early mouse navigation. Preserve the
-application's normal routing across application boundaries for keyboard and
-touch activation too.
 
 ```tsx
 'use client';
@@ -236,23 +343,45 @@ export function AppRegion(
 }
 ```
 
-Both wrappers use the same navigation policy. `AppLink` forwards the caller's ref
-and Link options. `AppRegion` forwards region props, including `basePath`,
-`enabled`, and `onFastNavigate`.
+In this example:
 
-Fast Link does not infer ownership from paths or metadata. Classify foreign or
-unknown ownership as document navigation. An ordinary link inside `AppRegion`
-uses the region policy, while `AppLink` uses its own policy and Link options.
+- Both wrappers use the same navigation policy.
+- `AppLink` forwards the caller's ref and Link options.
+- `AppRegion` forwards region props, including `basePath`, `mode`, and
+  `onFastNavigate`.
+- An ordinary link inside `AppRegion` uses the region policy, while `AppLink`
+  uses its own policy and Link options.
 
-Link `onNavigate` runs before the policy. Cancellation skips policy, observation,
-and navigation. A link that needs a click-time guard must opt out before
-`pointerdown`; a policy cannot return control to the original click.
+Fast Link applies `navigationPolicy` only to accepted early mouse navigation:
 
-A throwing policy or invalid decision attempts document assign to the captured
-URL, then surfaces the policy error. Extra decision properties are ignored.
-Observer errors still permit navigation. Router errors surface without a document
-fallback. If navigation also throws after a policy or observer error, the
-navigation error takes precedence.
+- Preserve the application's normal routing across application boundaries for
+  keyboard and touch activation too.
+- Fast Link does not infer ownership from paths or metadata. Classify foreign
+  or unknown ownership as document navigation.
+
+A policy must be synchronous and side-effect-free, and must read current
+metadata on each call:
+
+- Immediate mode calls it once on press, after `onNavigate`.
+- Release mode calls it in the task after an eligible press when preparation
+  is available and the click has not been accepted yet, and again after
+  accepted-click guards.
+- Native mode never calls it.
+
+Move analytics, state updates, and other effects to `onNavigate` or
+`onFastNavigate`, which runs once per accepted navigation attempt.
+
+### Failure behavior
+
+| Failure                                                                    | Behavior                                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Preparation throws (release mode)                                          | Navigation still waits for the click.                                    |
+| `navigationPolicy` throws or returns an invalid decision during navigation | Attempt `location.assign()` with the captured URL, then throw the error. |
+| `onFastNavigate` throws                                                    | Still attempt navigation, then throw the error.                          |
+| Router navigation throws                                                   | Throw the error without retrying through document navigation.            |
+
+If navigation also throws, its error takes precedence. Extra decision properties
+are ignored.
 
 ## Build a custom renderer
 
@@ -267,14 +396,17 @@ import { useFastLink, type UseFastLinkOptions } from '@fast-link/next';
 import Link from 'next/link';
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 
-type AppLinkProps = ComponentPropsWithoutRef<typeof Link> &
-  Pick<UseFastLinkOptions, 'enabled'>;
+type AppLinkProps = Omit<
+  ComponentPropsWithoutRef<typeof Link>,
+  'as' | 'legacyBehavior'
+> &
+  Pick<UseFastLinkOptions, 'mode'>;
 
 export const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(
-  function AppLink({ enabled, ...props }, forwardedRef) {
+  function AppLink({ mode, ...props }, forwardedRef) {
     const attach = useFastLink({
       ...props,
-      enabled,
+      mode,
       forwardedRef,
     });
 
@@ -283,9 +415,19 @@ export const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(
 );
 ```
 
-The renderer must forward both bindings to its anchor or fallback element.
-Pass its capture handler into the hook and spread the bindings last so it runs
-after suppression. The renderer keeps its normal Link props and forwarded ref.
+- In immediate mode the hook runs `onNavigate` and navigates on press.
+- In release mode the hook prepares after press and
+  [accepts during click capture](#leave-one-region-link-on-its-normal-path),
+  after the supplied `onClickCapture` and `onNavigate` guards.
+- If a guard changes the mode, the anchor's ownership, or its attachment before
+  acceptance, the hook leaves the click to the renderer.
+
+The renderer must:
+
+- Forward both bindings to its anchor. Pass its capture handler into the hook
+  and spread the bindings last, so that handler runs before acceptance.
+- Honor `defaultPrevented` and keep its native activation path.
+
 Add `onFastNavigate` to maintain application pending state when route-level
 loading UI is not enough.
 
@@ -293,59 +435,64 @@ loading UI is not enough.
 
 ### Options shared by links, regions, and hooks
 
-| Option             | Type                         | Default | Behavior                                               |
-| ------------------ | ---------------------------- | ------- | ------------------------------------------------------ |
-| `enabled`          | `boolean`                    | `true`  | Controls whether new pointerdowns can start navigation |
-| `navigationPolicy` | `FastNavigationPolicy`       | None    | Selects App Router or document navigation              |
-| `onFastNavigate`   | `(intent, decision) => void` | None    | Observes the frozen decision before navigation         |
+| Option             | Type                         | Default       | Behavior                                                 |
+| ------------------ | ---------------------------- | ------------- | -------------------------------------------------------- |
+| `mode`             | `LinkMode`                   | `'immediate'` | `'immediate'`, `'release'`, or `'native'`                |
+| `navigationPolicy` | `FastNavigationPolicy`       | None          | Pure classification of App Router or document navigation |
+| `onFastNavigate`   | `(intent, decision) => void` | None          | Observes the frozen decision before navigation           |
 
-`onFastNavigate` cannot change the selected action. Its return value is ignored,
-and navigation is still attempted if it throws.
+- `onFastNavigate` cannot change the selected action.
+- Its return value is ignored, and navigation is still attempted if it throws.
 
 ### `FastLink`
 
-`FastLinkProps` includes every prop accepted by `next/link` plus the shared
-options above. `href` remains required.
+`FastLinkProps` includes `next/link` props except `as` and `legacyBehavior`,
+plus the shared options above. `href` is required.
 
-Fast navigation preserves `replace`, `scroll`, and `transitionTypes` options.
-`transitionTypes` follows the installed `next/link` types; it is omitted from
-hook options on Next versions that do not declare it.
-`onNavigate` can cancel Fast Link before policy evaluation, observation, or
-navigation.
+- Fast navigation preserves `replace`, `scroll`, and `transitionTypes` options.
+- `transitionTypes` follows the installed `next/link` types. It is omitted from
+  hook options on Next versions that do not declare it.
+- `onNavigate` can cancel before click-time policy, observation, or navigation;
+  preparation-time classification may already have run.
+- In immediate mode, `onNavigate` runs on press instead.
 
 ### `FastLinkRegion`
 
-| Prop               | Type                         | Default  | Behavior                                                   |
-| ------------------ | ---------------------------- | -------- | ---------------------------------------------------------- |
-| `children`         | `ReactNode`                  | Required | Supplies the existing link subtree                         |
-| `basePath`         | `string`                     | `''`     | Removes one matching prefix before `router.push`           |
-| `enabled`          | `boolean`                    | `true`   | Controls early navigation for ordinary links in the region |
-| `navigationPolicy` | `FastNavigationPolicy`       | None     | Selects App Router or document navigation                  |
-| `onFastNavigate`   | `(intent, decision) => void` | None     | Observes the selected decision before navigation           |
+| Prop               | Type                         | Default       | Behavior                                          |
+| ------------------ | ---------------------------- | ------------- | ------------------------------------------------- |
+| `children`         | `ReactNode`                  | Required      | Supplies the existing link subtree                |
+| `basePath`         | `string`                     | `''`          | Removes one matching prefix before `router.push`  |
+| `mode`             | `LinkMode`                   | `'immediate'` | Selects the mode for ordinary links in the region |
+| `navigationPolicy` | `FastNavigationPolicy`       | None          | Selects App Router or document navigation         |
+| `onFastNavigate`   | `(intent, decision) => void` | None          | Observes the selected decision before navigation  |
 
-Nested regions retain outer-first capture ordering. A managed `FastLink` or
-`useFastLink` anchor owns its press before every containing region.
+An ordinary link uses its closest region. A managed `FastLink` or `useFastLink`
+anchor owns its press before every containing region, in every mode.
 
 ### `useFastLink`
 
 `useFastLink(options)` returns stable `{ ref, onClickCapture }` bindings for an
-application-owned anchor or optional-href element. Spread both on the same DOM
-element after other props. It accepts:
+application-owned anchor. Spread both on that anchor after other props. It accepts:
 
-- `href`, `as`, `legacyBehavior`, `replace`, `scroll`, `onNavigate`, and
-  `transitionTypes` from `next/link`
-- The shared `enabled`, `navigationPolicy`, and `onFastNavigate` options
-- `forwardedRef` for composing the caller's ref
-- `onClickCapture`, called after suppression even when the click is prevented
+- Required `href`, plus `replace`, `scroll`, `onNavigate`, and version-supported
+  `transitionTypes` from `next/link`.
+- The shared `mode`, `navigationPolicy`, and `onFastNavigate` options.
+- `forwardedRef` for composing an anchor ref.
+- `onClickCapture`, which runs before acceptance and can cancel with `preventDefault()`.
 
-A missing `href`, a supplied `as`, `legacyBehavior={true}`, or a non-anchor root
-leaves navigation on its normal path. Option updates preserve a pending
-follow-up click. Replacing the root or unmounting destroys the controller and
-cleans up composed refs.
+Behavior:
+
+- In release mode, the supplied `onNavigate` guard runs after `onClickCapture`
+  for matching clicks.
+- The renderer owns native activation, prefetching, and pending UI. It must
+  honor `defaultPrevented` so a capture-accepted click does not navigate twice.
+- Committed option changes preserve valid preparation.
+- Replacing the root or unmounting destroys the controller and cleans up
+  composed refs.
 
 ### Navigation policy types
 
-`FastNavigationPolicy(intent, proposed)` runs synchronously and returns a
+`FastNavigationPolicy(intent, proposed)` runs synchronously without side effects and returns a
 `FastNavigationDecision`. `FastRouterProposal` describes the route the adapter
 would take without policy:
 
@@ -354,6 +501,14 @@ would take without policy:
 | `destination`  | `string`               | The computed App Router destination |
 | `method`       | `'push' \| 'replace'`  | The proposed history method         |
 | `scroll`       | `boolean \| undefined` | The proposed scroll behavior        |
+
+- `intent.url` is the resolved URL, including any base path.
+- A region's `destination` removes its `basePath`. With `basePath="/docs"`, a
+  link to `/docs/overview?tab=1` proposes `/overview?tab=1`.
+- A `FastLink` or `useFastLink` destination is its authored `href`.
+- For an object `href`, the destination is the `pathname` with the rendered
+  search and hash, or the resolved URL when the object sets `protocol` or
+  `host`.
 
 | Decision                                  | Action                                                       |
 | ----------------------------------------- | ------------------------------------------------------------ |
@@ -369,5 +524,5 @@ destination, history method, or transition settings.
 
 `@fast-link/next` exports `FastLink`, `FastLinkRegion`, `useFastLink`,
 `FastLinkProps`, `FastLinkRegionProps`, `UseFastLinkOptions`,
-`FastRouterProposal`, `FastNavigationPolicy`, `FastNavigationDecision`, and
-`FastLinkIntent`.
+`FastRouterProposal`, `FastNavigationPolicy`, `FastNavigationDecision`,
+`FastLinkIntent`, and `LinkMode`.

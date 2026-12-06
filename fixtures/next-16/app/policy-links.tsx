@@ -29,39 +29,42 @@ const navigationPolicy: FastNavigationPolicy = (intent, proposed) => {
     : { kind: 'router' };
 };
 
-type AppLinkProps = Omit<ComponentPropsWithoutRef<typeof Link>, 'href'> &
-  Pick<UseFastLinkOptions, 'href' | 'enabled'>;
+type AppLinkProps = Omit<
+  ComponentPropsWithoutRef<typeof Link>,
+  'href' | 'as' | 'legacyBehavior'
+> &
+  Pick<UseFastLinkOptions, 'href' | 'mode'>;
 
-const AppLink = forwardRef<HTMLAnchorElement | HTMLSpanElement, AppLinkProps>(
-  function AppLink({ href, enabled, children, ...props }, forwardedRef) {
-    const [pending, setPending] = useState(false);
-    const attach = useFastLink({
-      href,
-      ...props,
-      enabled,
-      forwardedRef,
-      navigationPolicy,
-      onFastNavigate: (_, decision) => {
-        sessionStorage.setItem(
-          'policy-actions',
-          String(Number(sessionStorage.getItem('policy-actions') ?? 0) + 1),
-        );
-        if (decision.kind === 'router') setPending(true);
-      },
-    });
-    return href ? (
-      <Link {...props} href={href} {...attach} data-pending={pending}>
-        {children}
-      </Link>
-    ) : (
-      <span {...attach}>{children}</span>
-    );
-  },
-);
+const AppLink = forwardRef<HTMLAnchorElement, AppLinkProps>(function AppLink(
+  { href, mode, children, ...props },
+  forwardedRef,
+) {
+  const [pending, setPending] = useState(false);
+  const attach = useFastLink({
+    href,
+    ...props,
+    mode,
+    forwardedRef,
+    navigationPolicy,
+    onFastNavigate: (_, decision) => {
+      sessionStorage.setItem(
+        'policy-actions',
+        String(Number(sessionStorage.getItem('policy-actions') ?? 0) + 1),
+      );
+      if (decision.kind === 'router') setPending(true);
+    },
+  });
+  return (
+    <Link {...props} href={href} {...attach} data-pending={pending}>
+      {children}
+    </Link>
+  );
+});
 
 function AppRegion({ children }: { children: ReactNode }) {
   return (
     <FastLinkRegion
+      mode="release"
       basePath="/docs"
       navigationPolicy={navigationPolicy}
       onFastNavigate={() =>
@@ -119,6 +122,7 @@ export function PolicyLinks(): JSX.Element {
             Unknown ordinary link
           </Link>
           <AppLink
+            mode="release"
             href="/fast?owner=owned"
             prefetch={false}
             data-testid="policy-owned"
@@ -126,16 +130,23 @@ export function PolicyLinks(): JSX.Element {
             Owned
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=foreign"
             prefetch={false}
             data-testid="policy-foreign"
           >
             Foreign
           </AppLink>
-          <AppLink href="/fast" prefetch={false} data-testid="policy-unknown">
+          <AppLink
+            mode="release"
+            href="/fast"
+            prefetch={false}
+            data-testid="policy-unknown"
+          >
             Unknown
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=foreign"
             replace
             prefetch={false}
@@ -144,6 +155,7 @@ export function PolicyLinks(): JSX.Element {
             Document replace
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=owned"
             replace
             prefetch={false}
@@ -153,13 +165,30 @@ export function PolicyLinks(): JSX.Element {
           </AppLink>
           <AppLink
             href="/fast?owner=owned"
-            enabled={false}
+            mode="native"
             prefetch={false}
-            data-testid="policy-disabled"
+            data-testid="policy-native"
           >
-            Disabled
+            Native
           </AppLink>
           <AppLink
+            href="/fast?owner=owned"
+            mode="immediate"
+            prefetch={false}
+            data-testid="policy-immediate-owned"
+          >
+            Immediate owned
+          </AppLink>
+          <AppLink
+            href="/fast?owner=foreign"
+            mode="immediate"
+            prefetch={false}
+            data-testid="policy-immediate-foreign"
+          >
+            Immediate foreign
+          </AppLink>
+          <AppLink
+            mode="release"
             href="/fast?owner=owned"
             data-no-fast-link
             prefetch={false}
@@ -168,6 +197,7 @@ export function PolicyLinks(): JSX.Element {
             Opt out
           </AppLink>
           <AppLink
+            mode="release"
             href="/slow?owner=owned"
             prefetch={false}
             data-testid="policy-pending"
@@ -183,7 +213,6 @@ export function PolicyLinks(): JSX.Element {
           >
             Pending
           </AppLink>
-          <AppLink>Optional href</AppLink>
           <button
             onClick={() => setShowPrefetch(true)}
             data-testid="show-prefetch"
@@ -193,6 +222,7 @@ export function PolicyLinks(): JSX.Element {
           {showPrefetch && (
             <>
               <AppLink
+                mode="release"
                 href="/prefetch-enabled"
                 prefetch={true}
                 data-testid="prefetch-enabled"
@@ -200,6 +230,7 @@ export function PolicyLinks(): JSX.Element {
                 Enabled prefetch
               </AppLink>
               <AppLink
+                mode="release"
                 href="/prefetch-disabled"
                 prefetch={false}
                 data-testid="prefetch-disabled"
@@ -210,6 +241,7 @@ export function PolicyLinks(): JSX.Element {
           )}
           <div style={{ height: 800 }} />
           <AppLink
+            mode="release"
             href="/fast?owner=owned&keep-scroll"
             prefetch={false}
             data-testid="policy-keep-scroll"
@@ -217,6 +249,7 @@ export function PolicyLinks(): JSX.Element {
             Keep scroll
           </AppLink>
           <AppLink
+            mode="release"
             href="/fast?owner=owned"
             prefetch={false}
             data-testid="policy-default-scroll"

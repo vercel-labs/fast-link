@@ -1,9 +1,9 @@
 [
   {
-    "name": "useFastLink",
+    "name": "useLinkInteraction",
     "path": "src/index.ts",
-    "import": "{ useFastLink }",
+    "import": "{ useLinkInteraction }",
     "ignore": ["react"],
-    "limit": "2 kB"
+    "limit": "2.4 kB"
   }
 ]

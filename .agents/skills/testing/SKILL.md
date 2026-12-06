@@ -51,10 +51,20 @@ Keep exhaustive cases with their owner:
 ### Real app fixtures
 
 - Prove actual Next Link/router behavior, hydration, history, scroll, base paths, prefetch, and composed navigation.
-- Extend `fixtures/next-16` and `scripts/browser/next.pw.mjs`; keep the production app pinned.
+- Extend `fixtures/next-16` with `scripts/browser/next.pw.mjs` for app behavior, or `scripts/browser/next-contracts.pw.mjs` for navigation mode contracts; keep the production app pinned.
 - Router mocks cannot establish real framework behavior.
+- When a change can alter when Next entry points commit navigation, run the [soft-navigation probe](#soft-navigation-probe) to compare Chrome soft-navigation reporting with Next Link.
 - Preserve `fixtures/core` to verify the built public core package in Node without framework or browser globals.
 - Use `fixtures/react` to verify SSR through the built public React package without DOM globals.
+
+### Soft-navigation probe
+
+`pnpm probe:soft-navigation --output FILE` checks whether installed Google Chrome reports soft navigations for each Next.js entry point as it does for an ordinary Next Link.
+
+- It builds its prerequisites first.
+- It depends on the local Chrome version, so it runs manually and is not part of `pnpm validate`.
+- It exits non-zero unless every Next Link run and every release-mode `FastLink` and `FastLinkRegion` run is valid and reported as a soft navigation.
+- See [soft-navigation reporting in Chrome](../../../packages/next/README.md#soft-navigation-reporting-in-chrome) for the known result.
 
 ## Assertion value
 

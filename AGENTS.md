@@ -1,15 +1,18 @@
 # Fast Link agent instructions
 
 Fast Link is a pnpm and Turborepo monorepo with three public packages.
-Use `CONTEXT.md` for project terms and `docs/adr/` for accepted architecture
-decisions.
+Use [`GLOSSARY.md`](GLOSSARY.md) for project terms. Before changing package
+boundaries, a navigation mode, navigation policy, Next routing, link ownership,
+or root activity, open its decision from the [ADR index](docs/adr/README.md).
+A change to the coordination registry needs the mixed-version tests in
+[ADR 0005](docs/adr/0005-coordinate-link-ownership.md#change-the-registry).
 
 When adding, changing, running, or interpreting benchmarks, read `docs/benchmarks.md`.
 
 For writing, changing, or reviewing tests, and for test audits or cleanup, use
 [the testing skill](.agents/skills/testing/SKILL.md).
 When adding tests or changing test/CI configuration, follow
-[Write and run tests](./CONTRIBUTING.md#write-and-run-tests).
+[Write tests](./CONTRIBUTING.md#write-tests).
 
 - `packages/core` owns all eligibility, event ordering, click suppression, and
   cleanup behavior. It must not import React or Next.js.
@@ -18,11 +21,13 @@ When adding tests or changing test/CI configuration, follow
 - `packages/next` owns App Router Link and region navigation. It depends on
   core and the React package, and must not duplicate core eligibility or
   import private Next.js modules.
-- Keep the production fixture on a pinned Next.js version within
-  `packages/next`'s peer range.
 
-When changing a public contract, review affected package and root READMEs and
+When changing a public contract or a decision recorded in `docs/adr/`, review
+affected package and root READMEs, the ADR (edit it in place), and
 `skills/fast-link/` references against the source, and update stale guidance.
+
+Before changing a framework peer range or the pinned Next.js version, read
+[framework support](docs/framework-support.md).
 
 ## Script organization
 
@@ -36,15 +41,31 @@ A single script unrelated to existing groups may stay directly under `scripts/`.
 - `FastLinkIntent.href` is the authored attribute, `url` is the resolved
   same-origin destination, and `anchor` is the source element. Each framework
   adapter handles router-specific history, scroll, state, and transitions.
-- `createFastLink` copies options. Adapters change configuration through
+- Core controllers copy options. Adapters change configuration through
   `controller.update()`, which replaces every option without clearing a pending
   follow-up pointer click.
-- Core accepts only primary mouse pointerdown. Touch and pen remain native
-  because gesture intent is unknown when contact begins.
-- Core prevents only the pointer-generated click that follows accepted
-  navigation. Keyboard clicks remain native, and prevented clicks continue to
-  propagate.
-- Core marks accepted native events so nested roots and separately bundled core
+- `createLinkInteraction` requires an explicit mode: `release`, `immediate`, or
+  `native`; see [ADR 0002](docs/adr/0002-navigation-modes.md). Mode changes
+  keep the controller and any follow-up click suppression. Its regions register
+  at creation, and an ordinary link belongs to its closest region; managed
+  links keep priority over every region. See
+  [ADR 0005](docs/adr/0005-coordinate-link-ownership.md).
+- Next applies the `immediate` default once, binds every entry point through
+  `useLinkInteraction`, and constructs only the selected mode's callbacks.
+  `FastLink` accepts a release click in Next Link's `onNavigate`; regions and
+  `useFastLink` accept during click capture. Preparation and navigation share
+  one routing owner in `packages/next/src/navigation`.
+- `createFastLink` and React `useFastLink` were removed in 0.1.0. Do not
+  restore them, `as`, `legacyBehavior`, or optional-href and non-anchor custom
+  hooks.
+- Core accepts only primary mouse pointerdown. Touch and pen remain native;
+  [ADR 0002](docs/adr/0002-navigation-modes.md) explains why.
+- Core prevents only the pointer-generated click that follows a press accepted
+  in immediate mode, including one whose guard cancels or throws. In release
+  mode, the adapter prevents the click after accepting it; capture adapters
+  also prevent it when their `onNavigate` guard cancels or throws. Keyboard
+  clicks remain native, and prevented clicks continue to propagate.
+- Core marks accepted presses so nested roots and separately bundled core
   copies navigate once. Preserve both the symbol marker and shared `WeakSet` fallback.
 
 ## Verification
@@ -62,7 +83,12 @@ node scripts/packaging/test-packed-consumers.mjs <directory> <full-commit-sha>
 Use the full commit SHA as `gitHead`. Preparation inspects package contents and
 writes archive identities and SHA-256 digests to `release-artifacts.json`.
 Run the consumer command under each supported Node.js version against that same
-archive directory.
+archive directory. It installs the `pnpm pack` archives in a fresh app to catch missing
+files and dependency problems that workspace links can hide.
+
+The [packed-consumers CI job](.github/workflows/ci.yml) runs the same consumer
+check on each supported Node.js version; check its result when changing
+exports, dependencies, shipped files, or Node.js requirements.
 
 All commits must be signed.
 
@@ -75,8 +101,7 @@ Release workflows use npm Trusted Publishing. Keep `id-token: write` scoped to
 the publish job, pin GitHub Actions to full commit SHAs, and never add an npm
 write token.
 Only directories listed in `scripts/publishable-packages.json` can publish
-through the release workflow. Keep the allowlist empty until npm Trusted
-Publishing is configured.
+through the release workflow.
 
 ## CI
 

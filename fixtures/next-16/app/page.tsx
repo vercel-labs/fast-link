@@ -10,6 +10,7 @@ export default function Home(): JSX.Element {
     <main>
       <h1>Home</h1>
       <FastLink
+        mode="release"
         href="/fast?from=home#destination"
         data-testid="fast"
         prefetch={false}
@@ -17,13 +18,14 @@ export default function Home(): JSX.Element {
         Fast
       </FastLink>
       <FastLink
+        mode="release"
         href={{ pathname: '/object', query: { ref: 'a b' } }}
         data-testid="object"
         prefetch={false}
       >
         Object
       </FastLink>
-      <FastLinkRegion basePath="/docs">
+      <FastLinkRegion mode="release" basePath="/docs">
         <nav aria-label="Region navigation">
           <Link
             href="/fast?from=region#destination"
