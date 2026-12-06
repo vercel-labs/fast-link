@@ -18,12 +18,15 @@ pages.
 
 ## When to use Fast Link
 
-Use Fast Link for ordinary links between pages in your app. Examples include
+Use Fast Link for ordinary links between pages in your app, such as
 documentation, product pages, dashboard views, and links to form or checkout
-pages. Immediate mode, the Next default, fits only links where pressing is enough to
-commit to navigation. Elsewhere, opt into `mode="release"` or opt out. See
-[Which mode to use](./packages/next/README.md#which-mode-to-use) for
-recommendations by link and route type.
+pages.
+
+- Immediate mode, the Next default, fits only links where pressing is enough to
+  commit to navigation.
+- For other links, opt into `mode="release"` or opt out.
+- See [Which mode to use](./packages/next/README.md#which-mode-to-use) for
+  recommendations by link and route type.
 
 Keep ordinary click behavior for:
 
@@ -50,9 +53,11 @@ Start with `@fast-link/next` for a Next.js App Router application. Use the
 React package only when building an adapter that `@fast-link/next` does not
 provide.
 
-Core handles [presses and matching clicks](./packages/core/README.md#understand-event-ordering).
-React manages the [controller lifecycle](./packages/react/README.md#understand-the-hook-lifecycle).
-Next adds [routing and cancellation](./packages/next/README.md#understand-navigation-and-click-behavior).
+Each package adds one layer:
+
+- Core handles [presses and matching clicks](./packages/core/README.md#understand-event-ordering).
+- React manages the [controller lifecycle](./packages/react/README.md#understand-the-hook-lifecycle).
+- Next adds [routing and cancellation](./packages/next/README.md#understand-navigation-and-click-behavior).
 
 ## Requirements
 
@@ -134,14 +139,13 @@ See core's [eligibility rules](./packages/core/README.md#know-which-interactions
 
 ## Build another framework adapter
 
-`@fast-link/core` provides each accepted intent with the source anchor, its
-authored `href`, and a resolved same-origin `URL`. An adapter maps that intent to
-its router and remains responsible for history, scroll, route state, and
-transitions.
-
-Use `@fast-link/react` to bind a core controller to a React-owned element. See
-the [`@fast-link/core` README](./packages/core/README.md) for the DOM and
-navigation contracts.
+- `@fast-link/core` provides each accepted intent with the source anchor, its
+  authored `href`, and a resolved same-origin `URL`.
+- An adapter maps that intent to its router and remains responsible for
+  history, scroll, route state, and transitions.
+- Use `@fast-link/react` to bind a core controller to a React-owned element.
+- See the [`@fast-link/core` README](./packages/core/README.md) for the DOM and
+  navigation contracts.
 
 ## Agent skill
 
@@ -168,9 +172,12 @@ was held:
   cached gains almost nothing.
 - A click with no measurable hold gains nothing in either mode.
 
-With `@fast-link/next`, release mode prepares only on a
-[supported Next runtime](./packages/next/README.md#requirements); elsewhere it
-gains nothing. Native mode doesn't change navigation timing.
+Mode and runtime limits:
+
+- With `@fast-link/next`, release mode prepares only on a
+  [supported Next runtime](./packages/next/README.md#requirements); elsewhere it
+  gains nothing.
+- Native mode doesn't change navigation timing.
 
 One lab measurement used Chromium with Next `16.5.0-canary.65`, a 100 ms added
 round trip, and a 100 ms mouse hold. Times are medians from press to
@@ -184,28 +191,29 @@ destination render:
 | Prefetched, static      | 105 ms    | 3 ms        | 105 ms    |
 
 Longer presses save more, up to the route's own request time in release mode.
-See the
-[raw report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json),
-[published results](docs/benchmarks.md#published-results) for the setup,
-localhost numbers, and ranges, and [How we benchmark](docs/benchmarks.md) for
-the method and its limits.
+
+- [Raw report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json)
+  for this measurement.
+- [Published results](docs/benchmarks.md#published-results) for the setup,
+  localhost numbers, and ranges.
+- [How we benchmark](docs/benchmarks.md) for the method and its limits.
 
 ## Known limitations
 
 ### Immediate mode
 
 - Releasing away doesn't cancel navigation, and Fast Link has no abort or undo.
-- This fails
+- Immediate mode fails
   [WCAG 2.5.2: Pointer Cancellation (Level A)](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html);
   see [failure F101](https://www.w3.org/WAI/WCAG22/Techniques/failures/F101).
   Sites that need WCAG Level A or AA conformance should use `release` or
   `native` mode.
-- Navigation starts before click handlers run, so an `onClick` guard can't
-  cancel it. On `FastLink`, `onNavigate` runs on press and can cancel. Opt
-  other guarded links out with `data-no-fast-link`.
+- An `onClick` guard can't cancel navigation, because navigation starts before
+  click handlers run. On `FastLink`, `onNavigate` runs on press and can cancel.
+  Opt other guarded links out with `data-no-fast-link`.
 - The follow-up click is default-prevented but still propagates. Its handlers
-  run only if the link is still mounted at release, and dragging away
-  navigates without any click.
+  run only if the link is still mounted at release.
+- Dragging away navigates without any click.
 - A capture-phase `stopPropagation()` on clicks above the link, including a
   React ancestor's `onClickCapture`, stops the follow-up click before Fast Link
   can prevent it. If the link is still mounted at release, the browser then
@@ -217,9 +225,9 @@ the method and its limits.
 ### Release mode
 
 Release mode keeps release-time cancellation and has no follow-up click to
-suppress. Its main tradeoff is the [smaller speed gain](#how-much-faster).
-Also:
+suppress.
 
+- The speed gain is smaller; see [How much faster](#how-much-faster).
 - Preparation needs Next `16.5.0-canary.42` or a later 16.5.0 prerelease with
   `experimental.prepareNavigation`. Without it, release mode routes at the
   click and gains nothing. See the
@@ -231,7 +239,6 @@ Also:
   route request Next already started.
 - Chrome soft-navigation reporting depends on the Next version; see
   [soft-navigation reporting in Chrome](./packages/next/README.md#soft-navigation-reporting-in-chrome).
-- Release mode alone doesn't establish WCAG conformance.
 
 ### Both accelerated modes
 

@@ -15,9 +15,8 @@ For press timing and opt-outs, see
 [when to use Fast Link](https://github.com/vercel-labs/fast-link#when-to-use-fast-link).
 
 Sites requiring WCAG Level A or AA conformance should not use immediate mode.
-Release mode keeps release-time cancellation, but opting in doesn't by itself
-establish conformance.
-See the [accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
+Release mode keeps release-time cancellation. See the
+[accessibility limitation](https://github.com/vercel-labs/fast-link#known-limitations).
 
 ## Requirements
 
@@ -65,26 +64,34 @@ export function AppRegion({
 }
 ```
 
-In immediate mode, primary mouse navigation inside the region calls `route` on
-`pointerdown`, and `suppressClick` prevents the follow-up click. Native mode
-leaves new clicks to the browser or the application's link handling. A click
-still owed suppression by an earlier immediate press stays suppressed.
+Each mode:
 
-Release mode prepares in the task after press. Accept its click with
-`matchClick` as in [the preparation example](#prepare-after-press-and-navigate-on-click).
+- Immediate: primary mouse navigation inside the region calls `route` on
+  `pointerdown`, and `suppressClick` prevents the follow-up click.
+- Native: new clicks go to the browser or the application's link handling. A
+  click still owed suppression by an earlier immediate press stays suppressed.
+- Release (not shown here): prepares in the task after press. Accept its click
+  with `matchClick` as in
+  [the preparation example](#prepare-after-press-and-navigate-on-click).
 
 Immediate navigation starts on press, before a click handler can cancel it.
 Keep links that need confirmation, release-time checks, or expected URL
 dragging native by adding `data-no-fast-link` to the anchor.
 
-The intent provides the source anchor, its authored `href`, and a resolved
-same-origin `URL`. The application handles routing, history, scroll, route
-state, and transitions. The package renders no wrapper and imports no router.
+What the application owns:
 
-Call your own capture handler after `suppressClick`, so it sees the prevented
-follow-up click. Place regions inside the DOM subtree they control, including
-portal and shadow trees. React ancestry alone does not extend a region's DOM
-scope.
+- The intent provides the source anchor, its authored `href`, and a resolved
+  same-origin `URL`.
+- The application handles routing, history, scroll, route state, and
+  transitions.
+- The package renders no wrapper and imports no router.
+
+Where to attach:
+
+- Call your own capture handler after `suppressClick`, so it sees the prevented
+  follow-up click.
+- Place regions inside the DOM subtree they control, including portal and
+  shadow trees. React ancestry alone does not extend a region's DOM scope.
 
 ## Prepare after press and navigate on click
 
@@ -127,9 +134,10 @@ export function AppRegion({
 }
 ```
 
-This example accepts at bubble time, after child handlers. An adapter chooses
-the acceptance point that preserves its framework's guards. Supply speculative
-work through `prepare(intent)`; it must not navigate.
+- This example accepts at bubble time, after child handlers.
+- An adapter chooses the acceptance point that preserves its framework's
+  guards.
+- Supply speculative work through `prepare(intent)`. It must not navigate.
 
 ## `useLinkInteraction` reference
 
@@ -146,11 +154,12 @@ interface LinkInteractionBinding<P, T extends HTMLElement = HTMLElement> {
 }
 ```
 
-Pass the [core options](https://github.com/vercel-labs/fast-link/tree/main/packages/core#createlinkinteraction)
-for the selected mode on each render, plus an optional `forwardedRef`. The
-returned object and its handlers are stable. See the core
-[release mode contract](https://github.com/vercel-labs/fast-link/tree/main/packages/core#release-mode)
-for matching, cancellation, and preparation errors.
+- Pass the [core options](https://github.com/vercel-labs/fast-link/tree/main/packages/core#createlinkinteraction)
+  for the selected mode on each render, plus an optional `forwardedRef`.
+- The returned object and its handlers are stable.
+- See the core
+  [release mode contract](https://github.com/vercel-labs/fast-link/tree/main/packages/core#release-mode)
+  for matching, cancellation, and preparation errors.
 
 | Handler                | Behavior                                                                                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -159,12 +168,12 @@ for matching, cancellation, and preparation errors.
 | `discard()`            | Drops release-mode preparation and matched candidates. Never clears follow-up click suppression.                                                                    |
 | `suppressClick(event)` | Call from a click-capture handler before matching. Prevents the follow-up click of an immediate press on the native and React events and returns whether it did so. |
 
-`suppressClick` keeps propagation, so later click handlers still run and see
-the prevented event. A region's capture handler also suppresses a click owed to
-a managed link inside it.
-
-Avoid capture-phase `stopPropagation()` on clicks above an immediate root; see
-[core](https://github.com/vercel-labs/fast-link/tree/main/packages/core#navigate-a-dom-page-on-press).
+- `suppressClick` keeps propagation, so later click handlers still run and see
+  the prevented event.
+- A region's capture handler also suppresses a click owed to a managed link
+  inside it.
+- Avoid capture-phase `stopPropagation()` on clicks above an immediate root;
+  see [core](https://github.com/vercel-labs/fast-link/tree/main/packages/core#navigate-a-dom-page-on-press).
 
 ## Understand the hook lifecycle
 
