@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+### Documentation
+
+- Update the bundled skill: release mode is about as fast as immediate mode on
+  static routes that still need a request at press time, such as one whose
+  prefetch is in flight, never ran, expired, or was partial.
+
 ## 0.1.0
 
 ### Breaking changes

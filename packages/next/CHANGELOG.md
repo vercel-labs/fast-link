@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1
+
+### Documentation
+
+- Update the bundled skill: release mode is about as fast as immediate mode on
+  static routes that still need a request at press time, such as one whose
+  prefetch is in flight, never ran, expired, or was partial.
+- Explain in "Which mode to use" when release mode is faster than Next Link on
+  a static route, and that only immediate mode is faster on a route that's
+  already prefetched or cached.
+
 ## 0.1.0
 
 ### Breaking changes
