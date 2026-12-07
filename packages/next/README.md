@@ -44,8 +44,8 @@ Preparation is experimental and tested with Next `16.5.0`.
 - Release mode: Chrome 158 reports these navigations as soft navigations with
   Next `16.5.0` or later, or `16.5.0-canary.63` or later (tested with
   `16.5.0`). With preparation on `16.5.0-canary.42` through `canary.62`,
-  Chrome 157 and 158 miss a navigation that commits while the prepared response is still
-  streaming, such as a slow destination.
+  Chrome 157 and 158 miss a navigation that commits while the prepared
+  response is still streaming, such as a slow destination.
 
 When Chrome misses a soft navigation, monitoring tools can attribute later CLS
 and INP to the previous page. If monitoring relies on this reporting, use
