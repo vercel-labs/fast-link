@@ -32,8 +32,8 @@ pages.
   A or AA), links whose click handlers must run first, and apps that rely on
   Chrome's soft-navigation reporting. On a route that still needs a request at
   press time, it's about as fast as immediate mode. That includes dynamic
-  pages, and static pages whose prefetch is in flight, never ran, expired, or
-  was partial.
+  pages and static pages that aren't fully loaded yet; see
+  [How much faster](#how-much-faster).
 
 Release mode needs Next 16.5.0 or later with `experimental.prepareNavigation`.
 See [Which mode to use](./packages/next/README.md#which-mode-to-use) for
@@ -190,17 +190,28 @@ Mode and runtime limits:
   gains nothing.
 - Native mode doesn't change navigation timing.
 
-Lab result:
+In a lab run with a 100 ms press over a 100 ms network round trip, both modes
+rendered the next page about 100 ms sooner than Next Link whenever the route
+still needed a request, including a prefetched dynamic route.
 
-- In one lab run with a 100 ms hold over a 100 ms added round trip, both modes
-  rendered about 100 ms sooner than Next Link on routes that still needed a
-  request, including a prefetched dynamic route. On a prefetched static route,
-  only immediate mode was faster.
-- See the
-  [raw report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json),
-  [published results](docs/benchmarks.md#published-results) for the setup and
-  ranges, and [How we benchmark](docs/benchmarks.md) for the method and its
-  limits.
+Release mode only matched Next Link on a static route whose prefetch had
+already finished before the press, because nothing was left to load. A real
+static route can still have work left at press time, and release mode speeds it
+up when:
+
+- its prefetch is still in flight
+- its prefetch never ran
+- its cached copy expired
+- only part of the page was prefetched
+
+Slow middleware on that request makes the gain larger, up to the length of the
+press.
+
+See the
+[raw report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json),
+[published results](docs/benchmarks.md#published-results) for the setup and
+ranges, and [How we benchmark](docs/benchmarks.md) for the method and its
+limits.
 
 ## Known limitations
 
