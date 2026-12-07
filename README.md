@@ -245,6 +245,19 @@ suppress.
 - Next.js `useLinkStatus().pending` doesn't update. Use route-level loading UI
   or [manage pending state in your app](./packages/next/README.md#pending-state).
 
+## Upgrade from 0.0.x
+
+Each package's 0.1.0 changelog lists every breaking change with its migration:
+[`@fast-link/next`](./packages/next/CHANGELOG.md#010),
+[`@fast-link/react`](./packages/react/CHANGELOG.md#010), and
+[`@fast-link/core`](./packages/core/CHANGELOG.md#010).
+
+- `@fast-link/next`: replace `enabled` with `mode`. Omitting `mode` keeps
+  press-time navigation. See
+  [Migrate from `enabled`](./packages/next/README.md#migrate-from-enabled).
+- `@fast-link/react`: replace `useFastLink` with `useLinkInteraction`.
+- `@fast-link/core`: replace `createFastLink` with `createLinkInteraction`.
+
 ## Contributing
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup and contribution guidelines.
