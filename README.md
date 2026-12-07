@@ -22,11 +22,22 @@ Use Fast Link for ordinary links between pages in your app, such as
 documentation, product pages, dashboard views, and links to form or checkout
 pages.
 
-- Immediate mode, the Next default, fits only links where pressing is enough to
-  commit to navigation.
-- For other links, opt into `mode="release"` or opt out.
-- See [Which mode to use](./packages/next/README.md#which-mode-to-use) for
-  recommendations by link and route type.
+### Choose a mode
+
+- `immediate`, the Next default: plain navigation links where pressing is
+  enough to commit, such as navigation menus, docs sidebars, and pagination. On
+  a route that's already prefetched or cached, it's the only mode faster than
+  Next Link.
+- `release`: links where releasing away must cancel (for example for WCAG Level
+  A or AA), links whose click handlers must run first, and apps that rely on
+  Chrome's soft-navigation reporting. On a route that still needs a request at
+  press time, it's about as fast as immediate mode. That includes dynamic
+  pages, and static pages whose prefetch is in flight, never ran, expired, or
+  was partial.
+
+Release mode needs Next 16.5.0 or later with `experimental.prepareNavigation`.
+See [Which mode to use](./packages/next/README.md#which-mode-to-use) for
+details.
 
 Keep ordinary click behavior for:
 
