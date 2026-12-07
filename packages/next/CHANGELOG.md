@@ -38,8 +38,8 @@
     press and again on click.
 - Widen the Next peer range to `>=16 <17 || >=16.5.0-canary.42 <16.5.0`:
   - This adds Next `16.5.0-canary.42` and every later 16.5.0 prerelease.
-  - Release mode prepares only on those prereleases, with
-    `experimental: { prepareNavigation: true }` in `next.config`.
+  - Release mode prepares on those prereleases and on Next `16.5.0` or later,
+    with `experimental: { prepareNavigation: true }` in `next.config`.
 - Receive `FastLink` refs through React 19's `ref` prop.
 - Update the core and React dependencies to `^0.1.0`.
 

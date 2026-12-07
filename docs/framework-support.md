@@ -22,7 +22,9 @@ Run commands from the repository root.
    `packages/next` dev dependencies, within the peer range, then run
    `pnpm install`.
 2. Once Next's canary line moves past 16.5.0, update or drop the canary clause
-   of the `packages/next` peer range.
+   of the `packages/next` peer range. As of 0.1.0, the canary clause is kept on
+   purpose: stable Next 16.5.0 and later satisfy `>=16 <17`, and 16.6.0
+   canaries get a peer warning.
 3. Update "Preparation is experimental and tested with Next ..." in
    `packages/next/README.md`.
 4. Run `pnpm probe:soft-navigation --output FILE` with local Chrome; see the

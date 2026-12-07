@@ -28,23 +28,24 @@ Requires the Next.js App Router.
 
 Release mode prepares on press only when both are true:
 
-- The router provides `experimental_prepare` (from Next `16.5.0-canary.42`).
+- The router provides `experimental_prepare` (Next `16.5.0` or later, or
+  `16.5.0-canary.42` or a later 16.5.0 prerelease).
 - `next.config` sets `experimental: { prepareNavigation: true }`.
 
 Fast Link detects the API at runtime. Without the API, or if preparation
 throws, release mode routes at the accepted click, with no speed gain.
 
-Preparation is experimental and tested with Next `16.5.0-canary.65`.
+Preparation is experimental and tested with Next `16.5.0`.
 
 ### Soft-navigation reporting in Chrome
 
 - Immediate mode: Chrome doesn't report these navigations, because they start
   on press, before the click where Chrome starts tracking one.
 - Release mode: Chrome 158 reports these navigations as soft navigations with
-  Next `16.5.0-canary.63` or later (tested with `16.5.0-canary.65`). With
-  preparation on `16.5.0-canary.42` through `canary.62`, Chrome 157 and 158
-  miss a navigation that commits while the prepared response is still
-  streaming, such as a slow destination.
+  Next `16.5.0` or later, or `16.5.0-canary.63` or a later 16.5.0 prerelease
+  (tested with `16.5.0`). With preparation on `16.5.0-canary.42` through `canary.62`,
+  Chrome 157 and 158 miss a navigation that commits while the prepared
+  response is still streaming, such as a slow destination.
 
 When Chrome misses a soft navigation, monitoring tools can attribute later CLS
 and INP to the previous page. If monitoring relies on this reporting, use
