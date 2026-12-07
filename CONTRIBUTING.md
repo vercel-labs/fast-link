@@ -9,7 +9,25 @@ Run commands from the repository root.
 pnpm install
 ```
 
-All commits must be signed. CI runs the checks required for each pull request.
+Browser suites need Playwright's browsers:
+
+```sh
+pnpm exec playwright install chromium firefox webkit
+```
+
+## Before you open a pull request
+
+- All commits must be signed.
+- Run `pnpm validate`. It runs every local check, including builds, types,
+  tests, and browser suites.
+- Run `pnpm format:fix` and `pnpm lint:fix` to fix formatting and lint
+  findings.
+- CI runs the checks required for each pull request.
+- If a pull request changes what a package ships (its non-test `src/` files,
+  build configuration, `files` entries such as `README.md` and `CHANGELOG.md`,
+  published manifest fields, publish scripts, or `skills/fast-link/`), CI
+  requires a higher package version and notes for that version at the top of
+  the package's `CHANGELOG.md`.
 
 ## Package boundaries
 
@@ -19,17 +37,25 @@ All commits must be signed. CI runs the checks required for each pull request.
 | `@fast-link/react` | React ref lifecycle for core controllers                | Core                   |
 | `@fast-link/next`  | App Router Link, region navigation, routing decisions   | Core and React         |
 
-Core must not import React or Next.js; the React package must not import Next.js.
-Keep eligibility rules in core.
+- Core must not import React or Next.js.
+- The React package must not import Next.js.
+- Keep eligibility rules in core.
 
-See [CONTEXT.md](./CONTEXT.md) for project terms and [docs/adr](./docs/adr/) for
-architecture decisions.
+See [GLOSSARY.md](./GLOSSARY.md) for project terms and [docs/adr](./docs/adr/)
+for architecture decisions.
 
-## Write and run tests
+## Write tests
 
 Test behavior in the package that owns it. Extend existing tests and fixtures
 where possible. Add coverage at another layer only for a distinct integration
 failure.
+
+| Test               | Location                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| Package specs      | `*.test.ts` or `*.test.tsx` next to the code under test                                           |
+| Root tooling specs | `scripts/**/*.spec.mjs`                                                                           |
+| Core browser tests | `scripts/browser/core.pw.mjs`                                                                     |
+| Next.js app tests  | `fixtures/next-16`, with `scripts/browser/next.pw.mjs` or `scripts/browser/next-contracts.pw.mjs` |
 
 ### Keep tests fast
 
@@ -44,20 +70,7 @@ failure.
 
 ### Browser suites
 
-Run `pnpm test:browser` for core browser tests and `pnpm test:fixtures` for the
-Next.js fixture. Both commands build their prerequisites. Failed browser runs
-save screenshots and traces under `test-results/`.
-
-### Test package installs
-
-Check the [packed-consumers CI job](.github/workflows/ci.yml) when changing exports,
-dependencies, shipped files, or Node.js requirements. It installs `pnpm pack`
-archives in a fresh app to catch missing files and dependency problems that
-workspace links can hide.
-
-### Framework support
-
-React adapters support React `>=19 <20`; the Next.js adapter supports Next.js
-`>=16 <17`. When adding support for a new major, update the peer ranges and
-compatibility checks together. CI covers the minimum supported versions and
-the pinned fixture.
+- Run `pnpm test:browser` for core browser tests.
+- Run `pnpm test:fixtures` for the Next.js fixture.
+- Both commands build their prerequisites.
+- Failed browser runs save screenshots and traces under `test-results/`.
