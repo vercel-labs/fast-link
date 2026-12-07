@@ -101,11 +101,26 @@ Decide by what the link does first, then by how its destination loads:
   - Links where releasing away must cancel, for example for WCAG Level A or AA.
   - Links with click handlers that must run before navigating.
   - Apps that rely on Chrome's soft-navigation reporting.
-  - Links to routes that usually aren't prefetched, such as dynamic or slow
-    pages, where it saves about as much as immediate mode.
-- `immediate`: plain navigation links to prefetched or static pages where
-  pressing is enough to commit, such as navigation menus, docs sidebars, and
-  pagination. These are the only routes where it's faster than release mode.
+  - Links to routes that still need a request at press time, where it saves
+    about as much as immediate mode. That includes dynamic or slow pages, and
+    static pages that aren't fully loaded yet (see below).
+- `immediate`: plain navigation links where pressing is enough to commit, such
+  as navigation menus, docs sidebars, and pagination. On a route that's already
+  prefetched or cached, it's the only mode faster than Next Link.
+
+A static route still needs a request at press time, so release mode is faster
+than Next Link there too, when:
+
+- Its prefetch is still in flight, for example right after the link scrolls
+  into view. Next Link prefetches when a link enters the viewport.
+- Its prefetch never ran, for example with `prefetch={false}`.
+- Its cached copy expired. Next keeps static pages for 5 minutes by default
+  (`staleTimes.static`).
+- Only part of the page was prefetched, for example a static shell with dynamic
+  sections under partial prerendering.
+
+Middleware runs on that request, so slow middleware makes it longer and release
+mode saves more, up to the time the button is held.
 
 Release mode needs [preparation support](#requirements). Without it, release
 mode is no faster than Next Link, so choose between `immediate` and `native`.
