@@ -50,7 +50,8 @@ you.
   `mode`, say that releasing away cannot cancel it, which fails WCAG 2.5.2
   Pointer Cancellation.
 - **Release mode in Next.js**: preparation needs Next `16.5.0` or later, or
-  `16.5.0-canary.42` or later, and `experimental: { prepareNavigation: true }`.
+  `16.5.0-canary.42` or a later 16.5.0 prerelease, and
+  `experimental: { prepareNavigation: true }`.
   Without both, say release mode is no faster than Next Link. Change the
   version or flag only with the user's agreement.
 - **Interface**: `FastLink` for a link with its own options or a guard;

@@ -29,7 +29,7 @@ Requires the Next.js App Router.
 Release mode prepares on press only when both are true:
 
 - The router provides `experimental_prepare` (Next `16.5.0` or later, or
-  `16.5.0-canary.42` or later).
+  `16.5.0-canary.42` or a later 16.5.0 prerelease).
 - `next.config` sets `experimental: { prepareNavigation: true }`.
 
 Fast Link detects the API at runtime. Without the API, or if preparation

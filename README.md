@@ -228,9 +228,9 @@ Release mode keeps release-time cancellation and has no follow-up click to
 suppress.
 
 - The speed gain is smaller; see [How much faster](#how-much-faster).
-- Preparation needs Next `16.5.0` or later, or `16.5.0-canary.42` or later,
-  with `experimental.prepareNavigation`. Without it, release mode routes at the
-  click and gains nothing. See the
+- Preparation needs Next `16.5.0` or later, or `16.5.0-canary.42` or a later
+  16.5.0 prerelease, with `experimental.prepareNavigation`. Without it, release
+  mode routes at the click and gains nothing. See the
   [requirements](./packages/next/README.md#requirements).
 - `FastLinkRegion` and `useFastLink` accept the click during capture, so child
   click handlers can't cancel it. `FastLink` runs `onClick` and `onNavigate`
