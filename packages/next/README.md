@@ -42,8 +42,8 @@ Preparation is experimental and tested with Next `16.5.0`.
 - Immediate mode: Chrome doesn't report these navigations, because they start
   on press, before the click where Chrome starts tracking one.
 - Release mode: Chrome 158 reports these navigations as soft navigations with
-  Next `16.5.0` or later, or `16.5.0-canary.63` or later (tested with
-  `16.5.0`). With preparation on `16.5.0-canary.42` through `canary.62`,
+  Next `16.5.0` or later, or `16.5.0-canary.63` or a later 16.5.0 prerelease
+  (tested with `16.5.0`). With preparation on `16.5.0-canary.42` through `canary.62`,
   Chrome 157 and 158 miss a navigation that commits while the prepared
   response is still streaming, such as a slow destination.
 
