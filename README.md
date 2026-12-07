@@ -167,9 +167,9 @@ was held:
 
 - Immediate mode saves the press duration on every route, because it also
   navigates on press.
-- Release mode saves the press duration on routes that still need a network
-  trip. It navigates at the click, so a route that's already prefetched or
-  cached gains almost nothing.
+- Release mode saves the press duration, up to the route request's own time,
+  on routes that still need a network trip. It navigates at the click, so a
+  route that's already prefetched or cached gains almost nothing.
 - A click with no measurable hold gains nothing in either mode.
 
 Mode and runtime limits:
@@ -179,24 +179,17 @@ Mode and runtime limits:
   gains nothing.
 - Native mode doesn't change navigation timing.
 
-One lab measurement used Chromium with Next `16.5.0-canary.65`, a 100 ms added
-round trip, and a 100 ms mouse hold. Times are medians from press to
-destination render:
+Lab result:
 
-| Route                   | Next Link | `immediate` | `release` |
-| ----------------------- | --------- | ----------- | --------- |
-| Not prefetched, static  | 314 ms    | 211 ms      | 211 ms    |
-| Not prefetched, dynamic | 464 ms    | 361 ms      | 361 ms    |
-| Prefetched, dynamic     | 463 ms    | 361 ms      | 362 ms    |
-| Prefetched, static      | 105 ms    | 3 ms        | 105 ms    |
-
-Longer presses save more, up to the route's own request time in release mode.
-
-- [Raw report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json)
-  for this measurement.
-- [Published results](docs/benchmarks.md#published-results) for the setup,
-  localhost numbers, and ranges.
-- [How we benchmark](docs/benchmarks.md) for the method and its limits.
+- In one lab run with a 100 ms hold over a 100 ms added round trip, both modes
+  rendered about 100 ms sooner than Next Link on routes that still needed a
+  request, including a prefetched dynamic route. On a prefetched static route,
+  only immediate mode was faster.
+- See the
+  [raw report](https://github.com/vercel-labs/fast-link/blob/e04cc0c41fb3e56a3bef41dfab05d7781c58c632/rtt-100/2cb36651f31d048c0ff5ee50c2960c7717718346/report.json),
+  [published results](docs/benchmarks.md#published-results) for the setup and
+  ranges, and [How we benchmark](docs/benchmarks.md) for the method and its
+  limits.
 
 ## Known limitations
 
