@@ -81,7 +81,7 @@ for example, `next.fast.release.100.update` measures updating 100 `FastLink` com
 - On localhost, every variant runs with an 85 ms lab hold and with no inserted hold (`hold0`). Actual press-to-release duration is recorded separately; neither setting is typical human input.
 - Each batch repeats every navigation scenario `navigationSamples` times, round-robin.
 - Source links stay mounted until the follow-up click is checked.
-- Checks require committed content, one history entry, one follow-up click, and expected navigation and suppression counts. Only immediate mode may commit before release. Release mode also requires the router's preparation method, available on the pinned Next.js canary with `experimental.prepareNavigation`.
+- Checks require committed content, one history entry, one follow-up click, and expected navigation and suppression counts. Only immediate mode may commit before release. Release mode also requires the router's preparation method, available on the pinned Next.js version with `experimental.prepareNavigation`.
 - `navigationChecks` retain each sample's events and route fetch timings on the page clock.
 
 Every navigation sample uses a new browser context:
