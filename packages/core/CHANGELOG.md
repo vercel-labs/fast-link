@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+### Documentation
+
+- Clarify in the bundled skill when release mode helps on static routes.
+
 ## 0.1.0
 
 ### Breaking changes

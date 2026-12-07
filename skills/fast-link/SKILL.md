@@ -43,9 +43,11 @@ you.
   guard, and an immediate `FastLink` runs only `onNavigate`, on press. Use a
   managed `FastLink` with `mode="release"`, whose `onClick` and `onNavigate` run
   first, or `data-no-fast-link` on the anchor.
-- **Speed by destination**: on a prefetched or static route, immediate saves the
-  time the button is held and release saves almost nothing. On a route that
-  still needs a request, release saves about as much as immediate.
+- **Speed by destination**: on a route that's already prefetched or cached,
+  immediate saves the time the button is held and release saves almost nothing.
+  On a route that still needs a request at press time, release saves about as
+  much as immediate. That includes a static route whose prefetch is in flight,
+  never ran, expired, or was partial.
 - **Immediate mode**: whenever you recommend or keep it, including by omitting
   `mode`, say that releasing away cannot cancel it, which fails WCAG 2.5.2
   Pointer Cancellation.

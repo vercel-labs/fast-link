@@ -1,6 +1,6 @@
 {
   "name": "@fast-link/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DOM controller for early same-origin mouse link navigation",
   "author": "Vercel",
   "license": "MIT",
